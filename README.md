@@ -1,6 +1,6 @@
 # Cycle Smart
 
-Kostenlose Mac-App für Indoor-Cycling mit dem einem Smart-Trainer. Sie steuert den Widerstand nach Trainingsplan (ERG-Modus), speichert jede Fahrt auf dem eigenen Mac und erzeugt FIT-Dateien für Uploads auf Trainingsplattformen. Ohne Konto, ohne Abo, ohne Server.
+Kostenlose Mac-App für Indoor-Cycling mit einem Smart-Trainer. Sie steuert den Widerstand nach Trainingsplan (ERG-Modus), speichert jede Fahrt auf dem eigenen Mac und erzeugt FIT-Dateien für Uploads auf Trainingsplattformen. Ohne Konto, ohne Abo, ohne Server.
 
 **Stand:** in Arbeit, noch keine fertige Version zum Herunterladen. Ein Hobbyprojekt ohne Support.
 
