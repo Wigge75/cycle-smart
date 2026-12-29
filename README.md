@@ -1,6 +1,6 @@
 # Cycle Smart
 
-Kostenlose Mac-App für Indoor-Cycling mit dem Wahoo KICKR CORE. Sie steuert den Widerstand nach Trainingsplan (ERG-Modus), speichert jede Fahrt auf dem eigenen Mac und erzeugt FIT-Dateien für Garmin Connect. Ohne Konto, ohne Abo, ohne Server.
+Kostenlose Mac-App für Indoor-Cycling mit dem einem Smart-Trainer. Sie steuert den Widerstand nach Trainingsplan (ERG-Modus), speichert jede Fahrt auf dem eigenen Mac und erzeugt FIT-Dateien für Uploads auf Trainingsplattformen. Ohne Konto, ohne Abo, ohne Server.
 
 **Stand:** in Arbeit, noch keine fertige Version zum Herunterladen. Ein Hobbyprojekt ohne Support.
 
@@ -15,7 +15,7 @@ Kostenlose Mac-App für Indoor-Cycling mit dem Wahoo KICKR CORE. Sie steuert den
 
 ## Geräte
 
-Die Bluetooth-Steuerung wurde mit dem KICKR CORE und dem Brustgurt Garmin HRM-Dual getestet. Andere Trainer mit dem Bluetooth-Standard FTMS könnten funktionieren, sind aber nicht geprüft. Neuverbinden nach einem Abbruch und Fortsetzen einer Fahrt sind bisher nur mit simulierten Geräten geprüft.
+Die Bluetooth-Steuerung wurde mit einem WAHOO Kickr Core 2 und einem Brustgurt Garmin HRM-Dual getestet. Andere Trainer mit dem Bluetooth-Standard FTMS könnten funktionieren, sind aber nicht geprüft. Neuverbinden nach einem Abbruch und Fortsetzen einer Fahrt sind bisher nur mit simulierten Geräten geprüft.
 
 ## Selbst bauen
 
