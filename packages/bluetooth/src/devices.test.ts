@@ -28,6 +28,8 @@ class FakeKickr implements Gatt {
   reachable = true;
   occupied = false;
   mute = false;
+  /** Strom weg: Der Mac merkt es erst am gescheiterten Befehl. */
+  broken = false;
   control = false;
   private onLost: (() => void) | null = null;
   private listeners = new Map<number, (v: DataView) => void>();
@@ -39,6 +41,7 @@ class FakeKickr implements Gatt {
       subscribe: async (_s, c, l) => { this.listeners.set(c, l); },
       read: async () => dv(0, 0, 0xe8, 3, 1, 0), // 0 bis 1000 W
       write: async (_s, _c, v) => {
+        if (this.broken) throw new Error('The connection has timed out unexpectedly.');
         const b = [...v]; this.written.push(b);
         if (this.mute) return;
         const allowed = b[0] === 0 ? !this.occupied : this.control;
@@ -146,4 +149,23 @@ real('Brustgurt über die Mac-Brücke: suchen, Puls lesen, 0 gilt nicht', async 
   value([0, 0]); value([0, 141]); assert.deepEqual(bpm, [141]);
   emit({ type: 'lost', id: 'H' }); assert.equal(belt.state, 'reconnecting'); assert.deepEqual(calls.slice(0, 4), ['scan', 'stopScan', 'connect', 'subscribe']);
   await belt.disconnect();
+});
+real('Der KICKR sendet auch Puls, steht aber nicht in der Liste der Brustgurte', async () => {
+  let emit!: (e: NativeEvent) => void; const belts: string[] = [], trainers: string[] = [];
+  const gatt = new NativeGatt({ call: async () => true, onEvent: (l) => { emit = l; } });
+  const all = () => {
+    emit({ type: 'found', id: 'K', name: 'KICKR CORE 2', signal: 0, services: ['180d'] });
+    // Ein Trainer mit anderem Namen, vom Mac je Dienst einzeln gemeldet
+    emit({ type: 'found', id: 'T', name: 'Trainer', signal: 0, services: ['1826'] }); emit({ type: 'found', id: 'T', name: 'Trainer', signal: 0, services: ['180d'] });
+    emit({ type: 'found', id: 'H', name: 'HRM-Dual', signal: -50, services: ['180d'] });
+  };
+  (await gatt.scan('heartRate', (d) => belts.push(d.id)).then((s) => { all(); return s; })).stop();
+  (await gatt.scan('trainer', (d) => trainers.push(d.id)).then((s) => { all(); return s; })).stop();
+  assert.deepEqual(belts, ['H']); assert.deepEqual([...new Set(trainers)], ['K', 'T']);
+});
+real('Stecker gezogen: Der gescheiterte Befehl steht mit Gerät im Protokoll, danach geht es weiter', async () => {
+  const t = await setup(); await t.trainer.setTargetPower(150); t.kickr.broken = true;
+  await assert.rejects(t.trainer.setTargetPower(160)); t.kickr.drop(); t.kickr.broken = false;
+  assert.ok(t.log.includes('KICKR: Befehl nicht angekommen (The connection has timed out unexpectedly.)'));
+  await pass(1000); assert.equal(t.trainer.state, 'connected'); await t.trainer.setTargetPower(160); assert.equal(t.kickr.targets.at(-1), 160);
 });

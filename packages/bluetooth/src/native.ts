@@ -20,9 +20,14 @@ const MATCH: Record<DeviceKind, { services: string[]; name: RegExp }> = {
   heartRate: { services: [uuid(SERVICE.heartRate)], name: /^HRM/i },
 };
 
+/** Der KICKR CORE sendet auch einen Pulsdienst. Als Brustgurt gewählt, teilten sich beide eine Verbindung und trennten sich gegenseitig. */
+export const isTrainerName = (name: string) => MATCH.trainer.name.test(name);
+
 export class NativeGatt implements Gatt, Scanner {
   private readonly bridge: NativeBridge;
   private readonly live = new Map<string, { onLost: () => void; listeners: Map<string, (v: DataView) => void> }>();
+  /** Alles, was sich schon als Trainer gezeigt hat. Der Mac meldet ein verbundenes Gerät je Dienst einzeln. */
+  private readonly trainers = new Set<string>();
   private search: { kind: DeviceKind; onFound: (d: FoundDevice) => void } | null = null;
 
   constructor(bridge: NativeBridge) {
@@ -32,6 +37,8 @@ export class NativeGatt implements Gatt, Scanner {
       else if (e.type === 'lost') { const l = this.live.get(e.id); this.live.delete(e.id); l?.onLost(); }
       else if (e.type === 'found' && this.search) {
         const m = MATCH[this.search.kind];
+        if (isTrainerName(e.name) || e.services.some((s) => MATCH.trainer.services.includes(s))) this.trainers.add(e.id);
+        if (this.search.kind === 'heartRate' && this.trainers.has(e.id)) return;
         if (e.services.some((s) => m.services.includes(s)) || m.name.test(e.name)) this.search.onFound({ id: e.id, name: e.name || 'Ohne Namen', signal: e.signal });
       }
     });

@@ -1,6 +1,6 @@
 // Die Geräte der App: am Mac die echten über CoreBluetooth, im Browser über Web Bluetooth, im Demo-Modus der Simulator.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { BleHeartRateMonitor, FtmsTrainer, NativeGatt, Simulator, WebGatt, type Device, type DeviceKind, type FoundDevice, type HeartRateMonitor, type KnownDevice, type Trainer, type WebBluetooth } from '@cycling/bluetooth';
+import { BleHeartRateMonitor, FtmsTrainer, isTrainerName, NativeGatt, Simulator, WebGatt, type Device, type DeviceKind, type FoundDevice, type HeartRateMonitor, type KnownDevice, type Trainer, type WebBluetooth } from '@cycling/bluetooth';
 import { log } from '../speicher/protocol.ts';
 import { readDocument } from '../speicher/store.ts';
 import { Clock } from './clock.ts';
@@ -40,14 +40,20 @@ class RealDevices {
     await Promise.all([this.trainer.choose(usable(this.known.trainer)), this.heartRate.choose(usable(this.known.heartRate[profileId]))]);
     for (const d of [this.trainer, this.heartRate]) if (d.known) d.connect().catch(() => {});
   }
-  search(kind: DeviceKind, onFound: (d: FoundDevice) => void) { return this.native!.scan(kind, onFound); }
+  search(kind: DeviceKind, onFound: (d: FoundDevice) => void) { return this.native!.scan(kind, (d) => { if (!this.isTrainer(kind, d)) onFound(d); }); }
+  /** Der KICKR sendet auch einen Pulsdienst, taugt aber nicht als Brustgurt. */
+  private isTrainer(kind: DeviceKind, d: KnownDevice) { return kind === 'heartRate' && (d.id === this.known.trainer?.id || isTrainerName(d.name)); }
   /** Name des zuletzt benutzten Geräts, damit man es in der Liste des Browsers wiederfindet. */
   lastName(kind: DeviceKind) { return (kind === 'trainer' ? this.known.trainer : this.profileId ? this.known.heartRate[this.profileId] : null)?.name ?? null; }
   /** Nur im Browser: zeigt dessen Geräteliste und verbindet. Direkt beim Tippen aufrufen. `false`: nichts ausgewählt. */
   async pickFromList(kind: DeviceKind) {
     if (this[kind].state !== 'connected') void this[kind].disconnect(); // laufende Versuche stören die Suche
     let device: KnownDevice | null = null;
-    try { device = await this.web!.pick(kind); } finally { if (!device && this[kind].known) this[kind].connect().catch(() => {}); } // beim bisherigen Gerät bleiben
+    try {
+      const picked = await this.web!.pick(kind);
+      if (picked && this.isTrainer(kind, picked)) throw new Error('Das ist der KICKR. Bitte wähle deinen Brustgurt');
+      device = picked;
+    } finally { if (!device && this[kind].known) this[kind].connect().catch(() => {}); } // beim bisherigen Gerät bleiben
     if (device) await this.pick(kind, device);
     return device !== null;
   }

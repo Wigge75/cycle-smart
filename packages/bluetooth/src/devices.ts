@@ -126,7 +126,8 @@ export class FtmsTrainer extends RealDevice implements Trainer {
     } catch (e) {
       if (this.connection !== connection) throw e;
       this.applied = undefined;
-      this.log(e instanceof Error ? e.message : String(e));
+      const why = e instanceof Error ? e.message : String(e);
+      this.log(why.startsWith('KICKR') ? why : `KICKR: Befehl nicht angekommen (${why})`); // Fehler vom Funk nennen das Gerät nicht
       if (e instanceof CommandError && e.result === RESULT.notPermitted) this.control = this.started = false;
       if (e instanceof NoReplyError && ++this.silentCommands >= 2) this.link.drop('beantwortet keine Befehle, verbinde neu');
       throw e;

@@ -51,6 +51,8 @@ final class FakeRadio: Backend {
             reply(true, nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
                 emit(["type": "found", "id": "KICKR", "name": "KICKR SIM", "signal": -48, "services": ["1826", "1818"]])
+                // Wie der echte KICKR CORE: bietet auch einen Pulsdienst an, darf aber nicht als Brustgurt erscheinen
+                emit(["type": "found", "id": "KICKR", "name": "KICKR SIM", "signal": 0, "services": ["180d"]])
                 emit(["type": "found", "id": "GURT", "name": "HRM SIM", "signal": -60, "services": ["180d"]])
             }
         case "connect":
