@@ -1,0 +1,36 @@
+import { useState, type FormEvent } from 'react';
+import { newProfile, type Profile } from '../app/profiles.ts';
+import { Fault, fieldError, FIELDS, parse, type Field } from './ProfilePage.tsx';
+
+/** Erstes Anlegen eines Profils. Alles andere steht danach auf der Seite „Profil“. */
+export function NewProfile({ onCreate, onCancel, note, busy = false }: { onCreate: (p: Profile) => void; onCancel?: () => void; note?: string; busy?: boolean }) {
+  const [name, setName] = useState(''), [checked, setChecked] = useState(false);
+  const [values, setValues] = useState<Record<Field, string>>({ ftp: '', maxHeartRate: '', weight: '', maxWatts: '' });
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    setChecked(true);
+    if (!name.trim() || FIELDS.some(([k]) => fieldError(k, values[k]))) { requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid=true]')?.focus()); return; }
+    onCreate(newProfile({ name: name.trim(), ftp: parse(values.ftp), maxHeartRate: parse(values.maxHeartRate), weight: parse(values.weight), maxWatts: parse(values.maxWatts) }));
+  };
+  return (
+    <div className="app"><div className="seite"><main className="seite-profil seite-neu">
+      <h1>Wer bist du?</h1>
+      {note && <p className="soft">{note}</p>}
+      <form className="links" noValidate onSubmit={submit}>
+        <div className="feld"><label htmlFor="name">Name</label><div className="eingabe"><input id="name" type="text" autoComplete="off" autoFocus value={name} aria-invalid={checked && !name.trim()} onChange={(e) => setName(e.target.value)} /></div>
+          {checked && !name.trim() && <Fault>Bitte einen Namen eintragen</Fault>}</div>
+        <div className="vier">{FIELDS.map(([k, label, unit]) => {
+          const error = checked ? fieldError(k, values[k]) : '';
+          return (
+            <div className="feld" key={k}><label htmlFor={k}>{label}</label>
+              <div className="eingabe zahl"><input id={k} type="text" inputMode={k === 'weight' ? 'decimal' : 'numeric'} autoComplete="off" value={values[k]} aria-invalid={!!error} onChange={(e) => setValues({ ...values, [k]: e.target.value })} /><span>{unit}</span></div>
+              {error && <Fault>{error}</Fault>}</div>
+          );
+        })}</div>
+        <p className="hilfe">Die Wattgrenze schützt dich: Ein höheres Ziel bekommt der KICKR nie. Trainings mit härteren Sprints werden darauf gekürzt.</p>
+        <div className="reihe"><button className="knopf haupt" type="submit" disabled={busy}>{busy ? 'Verbindet …' : 'Profil anlegen'}</button>{onCancel && <button className="leise" type="button" onClick={onCancel}>Abbrechen</button>}</div>
+      </form>
+    </main></div></div>
+  );
+}

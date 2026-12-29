@@ -1,0 +1,24 @@
+{
+  "name": "cycle-smart",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prototyp": "npm run build && npm run preview -w @cycling/web -- --port 8713 --open --bypass-lock",
+    "prototyp-wlan": "npm run build && npm run preview -w @cycling/web -- --host --bypass-lock",
+    "test": "node --test \"packages/**/*.test.ts\" \"apps/**/*.test.ts\"",
+    "mac-app": "npm run build && apps/mac/bauen.sh",
+    "mac-app-installieren": "apps/mac/installieren.sh",
+    "mac-app-selbsttest": "npm run mac-app && node apps/mac/selbsttest/lauf.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "npm run build -w @cycling/web"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  },
+  "license": "MIT"
+}

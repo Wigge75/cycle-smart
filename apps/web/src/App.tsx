@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { JOURNAL_VERSION, Ride, summarize, type Journal, type RideSummary, type Workout } from '@cycling/core';
+import { AppContext, finishedRide, navigate, restoreRide, SILENCE_MS, useMedia, usePath, type AppState, type FinishedRide } from './app/context.ts';
+import { clock, connectAll, devices, simulator } from './app/devices.ts';
+import { demo, keepAwake, stopsWhenHidden } from './app/platform.ts';
+import { rememberedProfile, rememberProfile, riderOf, saveProfiles, type Profile } from './app/profiles.ts';
+import { clockText } from './app/format.ts';
+import { PrototypeBar } from './app/PrototypeBar.tsx';
+import { RideController } from './fahrt/controller.ts';
+import { RideScreen } from './fahrt/RideScreen.tsx';
+import { Devices } from './seiten/Devices.tsx';
+import { Library } from './seiten/Library.tsx';
+import { OpenRide } from './seiten/OpenRide.tsx';
+import { ProfileChoice } from './seiten/ProfileChoice.tsx';
+import { ProfilePage } from './seiten/ProfilePage.tsx';
+import { Rides } from './seiten/Rides.tsx';
+import { Start } from './seiten/Start.tsx';
+import { Summary } from './seiten/Summary.tsx';
+import type { ArchiveContent, RideArchive } from './speicher/archive.ts';
+import { log, logSince, onLog } from './speicher/protocol.ts';
+
+const TITLES: Record<string, string> = { start: 'Start', bibliothek: 'Bibliothek', fahrten: 'Fahrten', geraete: 'Geräte', profil: 'Profil', zusammenfassung: 'Zusammenfassung', fahrt: 'Fahrt' };
+
+/** Das Protokoll einer Fahrt beginnt mit dem Verbinden kurz davor. */
+const LOG_BEFORE_MS = 15 * 60_000;
+const rideId = (at: number) => { const d = new Date(at - new Date(at).getTimezoneOffset() * 60_000); return `${d.toISOString().slice(0, 19).replace('T', '_').replaceAll(':', '-')}_${Math.random().toString(36).slice(2, 5)}`; };
+const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export function App({ archive, start }: { archive: RideArchive; start: { profiles: Profile[]; rides: ArchiveContent } }) {
+  const [profiles, setProfiles] = useState(start.profiles);
+  const [finished, setFinished] = useState<RideSummary[]>(start.rides.finished);
+  const [open, setOpen] = useState<Journal[]>(start.rides.open);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const ending = useRef(false);
+  const [profileId, setProfileId] = useState(rememberedProfile);
+  const [active, setActive] = useState<RideController | null>(null);
+  const [lastRide, setLastRide] = useState<FinishedRide | null>(null);
+  const page = usePath().split('/')[0] || 'start';
+  const profile = profiles.find((p) => p.id === profileId) ?? null;
+
+  const deviceDark = useMedia('(prefers-color-scheme: dark)');
+  const dark = profile && profile.theme !== 'geraet' ? profile.theme === 'dunkel' : deviceDark;
+  useLayoutEffect(() => { document.documentElement.dataset.thema = dark ? 'dunkel' : 'hell'; }, [dark]);
+
+  const choose = (p: Profile) => { setProfileId(p.id); navigate('start', true); };
+  const createProfile = (p: Profile) => { const next = [...profiles, p]; setProfiles(next); saveProfiles(next); choose(p); };
+  const updateProfile = useCallback((changes: Partial<Profile>) => setProfiles((all) => {
+    const next = all.map((p) => (p.id === profileId ? { ...p, ...changes } : p));
+    saveProfiles(next);
+    return next;
+  }), [profileId]);
+  // Nach einem Neuladen geht es mit demselben Profil weiter. Ein neuer Tab fragt wieder.
+  useEffect(() => { rememberProfile(profileId); if (profileId) connectAll(profileId); }, [profileId]);
+  useEffect(() => { if (profile) simulator?.setRider(profile.ftp, profile.maxHeartRate); }, [profile]);
+
+  const showFinished = useCallback((journal: Journal) => {
+    setFinished((all) => [summarize(journal), ...all].sort((x, y) => y.startedAt - x.startedAt));
+    setLastRide(finishedRide(journal));
+    navigate('zusammenfassung', true);
+  }, []);
+  /** Erst wenn die Fahrt sicher gespeichert ist, verschwindet der Fahrbildschirm. */
+  const end = useCallback(async (save: boolean) => {
+    if (!active || ending.current) return;
+    ending.current = true;
+    try {
+      if (save && active.ride.points.length) showFinished(await active.recorder!.finish(active.ride, clock.now()));
+      else { await active.recorder!.discard(); navigate('start', true); }
+      active.close();
+      setActive(null); setSaveError(null);
+    } catch (e) { log(`Beenden fehlgeschlagen: ${errorText(e)}`); setSaveError(errorText(e)); } finally { ending.current = false; }
+  }, [active, showFinished]);
+
+  const resume = (journal: Journal) => {
+    const { rider } = journal.head;
+    let owner = profiles.find((p) => p.id === rider.id);
+    if (!owner) { owner = { ...rider, upload: false, theme: 'geraet' }; const next = [...profiles, owner]; setProfiles(next); saveProfiles(next); }
+    log(`Fahrt nach ${clockText(journal.points.length)} fortgesetzt`);
+    const ride = restoreRide(journal, owner.maxWatts, clock.now(), demo ? undefined : SILENCE_MS);
+    setProfileId(owner.id);
+    setOpen((all) => all.filter((j) => j !== journal));
+    setActive(new RideController(ride, devices, clock.now, archive.resume(journal, logSince(0))));
+    navigate('fahrt');
+  };
+  const finishOpen = async (journal: Journal) => {
+    const done = await archive.finishOpen(journal, journal.points.at(-1)!.at);
+    setOpen((all) => all.filter((j) => j !== journal));
+    if (profiles.some((p) => p.id === done.head.rider.id)) setProfileId(done.head.rider.id);
+    showFinished(done);
+  };
+  const discardOpen = async (journal: Journal) => { await archive.discard(journal.head.id); setOpen((all) => all.filter((j) => j !== journal)); };
+
+  // Takt der Fahrt. Wie oft er kommt, ist egal: Gerechnet wird nach der Uhr.
+  useEffect(() => {
+    if (!active) return;
+    keepAwake(true);
+    const timer = setInterval(active.tick, 250), stopLog = onLog((entry) => active.recorder?.log(entry));
+    const seen = () => active.setVisible(!document.hidden);
+    if (stopsWhenHidden) document.addEventListener('visibilitychange', seen);
+    return () => { clearInterval(timer); stopLog(); keepAwake(false); document.removeEventListener('visibilitychange', seen); };
+  }, [active]);
+
+  // Eine laufende Fahrt verlässt man nur über „Beenden“, nicht versehentlich mit der Zurück-Geste
+  useEffect(() => {
+    if (active && page !== 'fahrt') navigate('fahrt');
+    else if (!active && (!TITLES[page] || page === 'fahrt' || (page === 'zusammenfassung' && !lastRide))) navigate('start', true);
+  }, [active, page, lastRide]);
+  const title = active ? 'Fahrt' : profile ? TITLES[page] : 'Profil wählen';
+  useEffect(() => { document.title = `${title ?? 'Start'} – Cycle Smart`; scrollTo(0, 0); }, [title]);
+
+  const app = useMemo<AppState | null>(() => profile && {
+    profile, updateProfile, dark, lastRide, rides: finished.filter((r) => r.riderId === profile.id),
+    switchProfile: () => { setProfileId(null); setLastRide(null); navigate('start', true); },
+    startRide: (workout: Workout | null, freeWatts?: number) => {
+      const now = clock.now(), ride = new Ride({ workout, ftp: profile.ftp, maxWatts: profile.maxWatts, freeWatts, riderKg: profile.weight, silenceMs: demo ? undefined : SILENCE_MS }, now);
+      const recorder = archive.record(() => ({
+        version: JOURNAL_VERSION, id: rideId(ride.startedAt!), startedAt: ride.startedAt!, utcOffset: -new Date(ride.startedAt!).getTimezoneOffset(), app: __APP_VERSION__,
+        rider: riderOf(profile), workout, trainer: devices.trainer.name, heartRateMonitor: devices.heartRate.state === 'connected' ? devices.heartRate.name : null,
+      }), logSince(Date.now() - LOG_BEFORE_MS));
+      if (simulator) simulator.pedalling = true;
+      setSaveError(null);
+      setActive(new RideController(ride, devices, clock.now, recorder));
+      navigate('fahrt');
+    },
+  }, [profile, updateProfile, dark, lastRide, finished, archive]);
+
+  return (
+    <>
+      {demo && <PrototypeBar page={active ? 'ride' : profile && page === 'geraete' ? 'devices' : 'other'} />}
+      {!active && open[0] ? <OpenRide key={open[0].head.id} journal={open[0]} onResume={resume} onFinish={finishOpen} onDiscard={discardOpen} />
+        : !app ? <ProfileChoice profiles={profiles} onChoose={choose} onCreate={demo ? undefined : createProfile} /> : (
+        <AppContext value={app}>
+          {active ? <RideScreen controller={active} saveError={saveError} onSave={() => void end(true)} onDiscard={() => void end(false)} />
+            : page === 'bibliothek' ? <Library />
+            : page === 'fahrten' ? <Rides archive={archive} />
+            : page === 'geraete' ? <Devices />
+            : page === 'profil' ? <ProfilePage />
+            : page === 'zusammenfassung' && lastRide ? <Summary ride={lastRide} />
+            : <Start />}
+        </AppContext>
+      )}
+    </>
+  );
+}

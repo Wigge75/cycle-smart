@@ -1,0 +1,42 @@
+# Speicherformat der Fahrten
+
+Version 1. Code: [journal.ts](../packages/core/src/journal.ts) (Format), [archive.ts](../apps/web/src/speicher/archive.ts) (Ablauf), [Files.swift](../apps/mac/Sources/Files.swift) (Festplatte).
+
+Alles liegt in `~/Library/Application Support/Cycle Smart`, außerhalb der App. Ein Neubau, Ersetzen oder Löschen der App ändert dort nichts.
+
+| Datei | Inhalt |
+|---|---|
+| `fahrten/<id>.jsonl` | Die Fahrt selbst, maßgeblich. Eine Zeile JSON je Ereignis, wird nur verlängert |
+| `fahrten/<id>.json` | Kurzfassung für die Liste. Fehlt sie, erzeugt die App sie aus der Fahrt neu |
+| `trainings/<id>.json` | Geladene MRC-Datei im Original, dazu eigener Titel, Schlagworte, Uhrzeit der letzten Änderung und die Profile, denen es gehört |
+| `profile.json`, `geraete.json` | Profile und bekannte Geräte |
+
+## Zeilen einer Fahrt
+
+| `type` | Wann | Inhalt |
+|---|---|---|
+| `head` | erste Zeile | `version`, `id`, Beginn, Abstand zu UTC in Minuten, Stand der App, Werte des Fahrers, Training, Gerätenamen |
+| `point` | jede gefahrene Sekunde | `t` (Sekunde ohne Pausen), `at` (Uhrzeit in ms), `power`, `cadence`, `heartRate`, `target`, `powerSpeed` und `trainerSpeed` (beide m/s) |
+| `state` | bei geänderter Intensität oder Zielwatt | was zum Fortsetzen nötig ist, samt Abschnitten |
+| `log` | bei Ereignissen | Verbindungen, Abbrüche, Fehler, Pausen |
+| `end` | beim Beenden | Uhrzeit. Ohne diese Zeile ist die Fahrt offen und wird beim nächsten Start angeboten |
+
+- Fehlende Messwerte sind `null`, nicht 0. Pausen erkennt man am Sprung in `at`.
+- Jede Zeile ist auf der Festplatte, bevor die nächste kommt. Ein Absturz kostet höchstens die letzte Sekunde.
+- Eine abgerissene Zeile wird übersprungen. Doppelte Sekunden sind unschädlich, die letzte gilt.
+- Dateien mit höherer Version fasst die App nicht an.
+
+## Tempo und Kilometer
+
+- `powerSpeed` ist aus den Watt gerechnet (ebene Strecke) und gilt für Anzeige, Zusammenfassung und Gesamtstrecke. Strecke in m = Summe von `powerSpeed` über alle Sekunden. Auch die FIT-Datei nimmt diese Werte.
+- Das verwendete Fahrergewicht steht im Kopf unter `rider.weight`. Dazu kommen fest 10 kg Rad (`BIKE_KG` in [metrics.ts](../packages/core/src/metrics.ts)). Spätere Änderungen am Profil ändern alte Fahrten nicht.
+- `trainerSpeed` ist das vom KICKR gemeldete Tempo. Es dient nur dem Vergleich und wird nicht angezeigt.
+
+## FIT-Datei
+
+Entsteht auf Knopfdruck aus der gespeicherten Fahrt, Code: [fit.ts](../packages/core/src/fit.ts). Sie wird nicht in der App abgelegt und lässt sich jederzeit neu erzeugen.
+
+- Sportart Radfahren, Unterart Indoor. Ein Datenpunkt je gefahrener Sekunde, fehlende Werte bleiben leer.
+- Jeder Abschnitt des Trainings ist eine Runde, freies Fahren eine einzige. Pausen halten die Uhr an.
+- TSS und Intensitätsfaktor nutzen den FTP zu Beginn der Fahrt. Die App zeigt sie nicht an.
+- Dieselbe Fahrt ergibt immer dieselbe Datei. Garmin sollte einen zweiten Import daran als doppelt erkennen, das ist noch nicht geprüft.

@@ -1,0 +1,129 @@
+/* Design A „Ruhig“: Farben und Bausteine aus design/. Farbe zeigt nur die Zone. */
+:root{--grund:#f8faf9;--text:#17211f;--neben:#55645f;--flaeche:#e5ebe8;
+--z1:#66757b;--z2:#1f6fc4;--z3:#1b8250;--z4:#a95f00;--z5:#cf381c;--z6:#8a2fb0;
+--leiste:36px;color-scheme:light}
+:root[data-thema=dunkel]{--grund:#17211f;--text:#eef3f1;--neben:#a9b8b3;--flaeche:#26332f;
+--z1:#9fb0b5;--z2:#6fb2ff;--z3:#5fd193;--z4:#ffb938;--z5:#ff7a5c;--z6:#d08bff;color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--grund);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--grund);color:var(--text);font:400 17px/1.4 'Hanken Grotesk Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+h1{font-size:26px;font-weight:500;line-height:1.2}
+h2{font-size:20px;font-weight:500;line-height:1.25}
+h3{font-size:17px;font-weight:600}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+:focus-visible{outline:3px solid var(--text);outline-offset:3px;border-radius:6px}
+h1:focus{outline:none}
+[hidden]{display:none!important}
+.soft{color:var(--neben)}
+.nur-vorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+@media(max-width:700px){html{scroll-padding-bottom:90px}}
+:root[data-demo=false]{--leiste:0px}
+@keyframes suchen{from{left:12px}to{left:44%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+.app{
+  /* Rahmen: oben Navigation am Mac, unten am Handy */
+  .seite{--luft:28px;min-height:calc(100dvh - var(--leiste));padding:var(--luft) clamp(18px,4vw,56px);display:flex;flex-direction:column;gap:var(--luft)}
+  .kopf{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:48px}
+  .kopf nav ul{display:flex;gap:32px}
+  .kopf nav a{display:flex;align-items:center;min-height:48px;text-decoration:none;font-size:20px;font-weight:500;color:var(--neben)}
+  .kopf nav a:hover{color:var(--text)}
+  .kopf nav a{position:relative}
+  .kopf nav a[aria-current]{color:var(--text)}
+  .kopf nav a[aria-current]::after{content:"";position:absolute;left:0;right:0;bottom:8px;height:2px;background:currentColor}
+  .kopf nav svg{display:none}
+  .kopf .rechts{display:flex;align-items:center;gap:20px}
+  .status{display:flex;align-items:center;gap:18px;min-height:48px;text-decoration:none;color:var(--neben)}
+  .status span{display:flex;align-items:center;gap:8px}
+  .status i,.punkt{width:12px;height:12px;border-radius:50%;border:2px solid var(--neben);flex:none}
+  .status i.an{background:var(--text);border-color:var(--text)}
+  main{flex:1;display:flex;flex-direction:column;gap:var(--luft);min-width:0}
+  /* iPad quer: Im Browser bleiben nur etwa 690 px Höhe */
+  @media(min-width:701px) and (max-height:760px){.seite{--luft:16px}}
+
+  @media(min-width:701px){.status.nur-handy{display:none}}
+
+  /* Knöpfe */
+  .knopf{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:6px 22px;border:0;border-radius:24px;background:var(--flaeche);color:var(--text);font-size:17px;font-weight:600;line-height:1.2;text-decoration:none;text-align:center}
+  .knopf:hover{box-shadow:inset 0 0 0 2px var(--neben)}
+  .knopf:focus-visible,.rund:focus-visible,select:focus-visible{border-radius:28px}
+  .knopf.haupt{background:var(--text);color:var(--grund);min-height:56px;padding-inline:32px;border-radius:28px;font-size:19px}
+  .knopf.haupt:hover{box-shadow:none;background:color-mix(in srgb,var(--text) 86%,var(--grund))}
+  .rund{flex:none;width:64px;height:64px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--flaeche)}
+  .rund:hover{box-shadow:inset 0 0 0 2px var(--neben)}
+  .leise{background:none;border:0;padding:0;min-height:48px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;display:inline-flex;align-items:center}
+  .leise:hover{text-decoration-thickness:2px}
+  .reihe{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+
+  /* Zahlen */
+  .gross{display:flex;align-items:baseline;gap:14px}
+  .gross b{font-size:clamp(130px,15.5vw,200px);line-height:.8;font-weight:300;letter-spacing:-.055em}
+  .gross span{font-size:34px}
+  .wert b{display:block;font-size:clamp(40px,4.6vw,58px);line-height:1;font-weight:400;letter-spacing:-.02em}
+  .wert span{display:block;font-size:16px;font-weight:500;margin-top:8px}
+  .wert em{font-style:normal;font-weight:600}
+  .werte{display:flex;flex-wrap:wrap;gap:20px 46px}
+
+  /* Workout-Profil */
+  .profil{display:block;width:100%;overflow:visible}
+  .mini{width:112px;height:34px;flex:none}
+
+  /* Hinweise und Fehler: ohne Warnfarbe, dafür mit Zeichen und Text */
+  .hinweis{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;padding:16px 20px;border-radius:20px;background:var(--flaeche)}
+  .hinweis svg{flex:none}
+  .hinweis>div:not(.reihe){flex:1 1 230px}
+  .hinweis p{color:var(--neben)}
+  .hinweis strong{font-weight:600;display:block;color:var(--text)}
+  .hinweis .knopf{background:var(--grund)}
+  .leer{display:flex;flex-direction:column;align-items:flex-start;gap:16px;max-width:34em}
+  .leer .titel{font-size:clamp(34px,4.4vw,56px);line-height:1.08;font-weight:300;letter-spacing:-.03em}
+  .leer p{font-size:19px;color:var(--neben)}
+
+  /* Der Punkt auf der Linie zeigt hier die Verbindung: links = getrennt, im Ziel = verbunden */
+  .linie{position:relative;height:32px;min-width:90px}
+  .linie::before{content:"";position:absolute;left:0;right:0;top:15px;height:2px;background:var(--flaeche)}
+  .linie::after{content:"";position:absolute;left:36%;width:28%;top:13px;height:6px;border-radius:3px;background:var(--neben)}
+  .linie i{position:absolute;z-index:1;top:4px;left:12px;width:24px;height:24px;margin-left:-12px;border-radius:50%;border:3px solid var(--neben);background:var(--grund)}
+  .linie.verbunden i{left:50%;background:var(--text);border-color:var(--text)}
+  .linie.verbindet i{border-color:var(--text);animation:suchen 1.8s ease-in-out infinite alternate}
+  .linie.belegt u{position:absolute;z-index:1;left:50%;top:4px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--neben)}
+
+  /* Felder */
+  .feld{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .feld label,.feldname{font-weight:500}
+  .eingabe{display:flex;align-items:baseline;gap:8px;border-bottom:2px solid var(--neben);padding-bottom:4px}
+  .eingabe:focus-within{border-color:var(--text);box-shadow:0 2px 0 var(--text)}
+  .eingabe input{flex:1;width:100%;min-width:0;border:0;background:none;padding:0;min-height:48px;font-size:20px;outline:0;appearance:textfield;-moz-appearance:textfield}
+  .eingabe input::-webkit-inner-spin-button,.eingabe input::-webkit-outer-spin-button{appearance:none;margin:0}
+  .eingabe input::placeholder{color:var(--neben);opacity:1}
+  .eingabe.zahl input{font-size:46px;line-height:1;font-weight:300;letter-spacing:-.03em;min-height:54px}
+  .eingabe span{color:var(--neben)}
+  .fehler{font-size:16px;font-weight:600;display:flex;gap:8px;align-items:flex-start}
+  .fehler svg{flex:none;margin-top:1px}
+  .hilfe{font-size:16px;color:var(--neben)}
+
+  @media(max-width:700px){
+   .seite{padding:14px 18px calc(96px + env(safe-area-inset-bottom));gap:18px}
+   main{gap:24px}
+   .kopf .status span+span{display:none}.kopf .rechts{gap:14px}
+   .kopf{justify-content:flex-end;min-height:48px;position:relative}
+   .kopf::before{content:attr(data-titel);position:absolute;left:0;font-size:26px;font-weight:500}
+   .kopf nav{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--grund);border-top:2px solid var(--flaeche);padding:4px 6px env(safe-area-inset-bottom)}
+   .kopf nav ul{gap:0}.kopf nav li{flex:1}
+   .kopf nav a,.kopf nav a[aria-current]{flex-direction:column;justify-content:center;gap:3px;min-height:60px;font-size:14px;font-weight:500}
+   .kopf nav a:focus-visible{outline-offset:-3px}
+   .kopf nav svg{display:block}
+   .kopf nav a[aria-current]{font-weight:600}.kopf nav a[aria-current]::after{display:none}
+   .kopf nav a[aria-current] svg{stroke-width:2.8}
+   .gross b{font-size:128px}.gross span{font-size:28px}
+   .werte{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px}
+   .wert b{font-size:36px}.wert span{font-size:15px}
+   .knopf.haupt{width:100%}
+  }
+  @media(prefers-reduced-motion:reduce){.linie.verbindet i{left:28%}}
+}

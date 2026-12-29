@@ -1,0 +1,54 @@
+// Gemeinsame Schnittstelle für Trainer und Pulsgurt. Die Oberfläche kennt nur diese Typen.
+// Dahinter stecken CoreBluetooth (Mac-App), der Simulator (Demo) und Web Bluetooth (Browser).
+
+/**
+ * - `reconnecting`: ungewollt getrennt, die Umsetzung versucht es von selbst weiter
+ * - `occupied`: eine andere App hält den KICKR
+ */
+export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'occupied';
+
+export type Unsubscribe = () => void;
+
+export interface Device {
+  readonly name: string;
+  readonly state: ConnectionState;
+  /** Warum das Verbinden gerade nicht klappt, als Satz für die Oberfläche. */
+  readonly problem?: string | null;
+  /**
+   * Verbindet und wartet, bis die Verbindung steht. Während `reconnecting` startet sofort ein neuer Versuch.
+   * Im Browser muss das Gerät vorher in dessen Geräteliste ausgewählt sein, nach jedem Neuladen neu.
+   */
+  connect(): Promise<void>;
+  /** Trennt gewollt, danach gibt es kein Neuverbinden. */
+  disconnect(): Promise<void>;
+  onState(listener: (state: ConnectionState) => void): Unsubscribe;
+}
+
+/** Ein Gerät darf Werte einzeln liefern; was fehlt, war in der Nachricht nicht enthalten. */
+export interface TrainerData {
+  /** Uhrzeit des Eingangs in ms. */
+  at: number;
+  /** Watt */
+  power?: number;
+  /** Tritte pro Minute */
+  cadence?: number;
+  /** m/s */
+  speed?: number;
+}
+
+export interface Trainer extends Device {
+  /**
+   * Setzt die Zielwatt (ERG, FTMS 0x05). Nach jedem Verbinden gibt es kein Ziel:
+   * Die Fahrt setzt es selbst neu, damit der Widerstand sanft ansteigt.
+   */
+  setTargetPower(watts: number): Promise<void>;
+  /** Nimmt den Widerstand weg, etwa in der Pause (FTMS 0x08). */
+  release(): Promise<void>;
+  onData(listener: (data: TrainerData) => void): Unsubscribe;
+}
+
+export interface HeartRateData { at: number; bpm: number }
+
+export interface HeartRateMonitor extends Device {
+  onData(listener: (data: HeartRateData) => void): Unsubscribe;
+}
