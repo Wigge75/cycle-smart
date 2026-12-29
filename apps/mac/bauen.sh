@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 NAME="Cycle Smart"; ID="io.github.wigge75.cycle-smart"
+VERSION="$(node -p 'require("../../package.json").version')"
 WEB="../web/dist"; [ -f "$WEB/index.html" ] || { echo "Erst die Oberfläche bauen: npm run build"; exit 1; }
 if pgrep -f "$PWD/build/$NAME.app/Contents/MacOS/" >/dev/null; then echo "Die App ist offen. Bitte erst beenden (Cmd + Q), dann neu bauen."; exit 1; fi
 NEW="build/neu/$NAME.app"; C="$NEW/Contents"
@@ -22,7 +23,8 @@ cat > "$C/Info.plist" <<P
 <key>CFBundleExecutable</key><string>$NAME</string>
 <key>CFBundleIconFile</key><string>App</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleShortVersionString</key><string>$VERSION</string>
+<key>CFBundleVersion</key><string>$VERSION</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleLocalizations</key><array><string>de</string><string>en</string></array>
 <key>LSMinimumSystemVersion</key><string>14.0</string>

@@ -1,0 +1,13 @@
+﻿Installing Cycle Smart
+
+You need a Mac with Apple silicon (M1 or later) and macOS 14 or later.
+
+1. Drag “Cycle Smart” onto the “Applications” folder in this window.
+2. Open the app from “Applications”. macOS blocks it the first time. Click “Done”, not “Move to Trash”.
+3. Open System Settings, then “Privacy & Security”. Scroll down to “Security” and click “Open Anyway” next to “Cycle Smart”. Confirm with your password or Touch ID.
+4. Allow Bluetooth when macOS asks while you connect your devices.
+
+Why the warning? Apple only checks apps from developers with a paid account. Cycle Smart does not have one. So only download the app from the project's GitHub page:
+https://github.com/Wigge75/cycle-smart
+
+Updating: quit the app and drag the new version onto “Applications”. Click “Replace”. Your profiles, workouts and rides are kept. You may have to repeat steps 2 and 3.

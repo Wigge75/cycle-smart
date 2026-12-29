@@ -1,5 +1,6 @@
 {
   "name": "cycle-smart",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +9,7 @@
     "test": "node --test \"packages/**/*.test.ts\" \"apps/**/*.test.ts\"",
     "mac-app": "npm run build && apps/mac/bauen.sh",
     "mac-app-installieren": "apps/mac/installieren.sh",
+    "mac-app-dmg": "apps/mac/dmg.sh",
     "mac-app-selbsttest": "npm run mac-app && node apps/mac/selbsttest/lauf.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "build": "npm run build -w @cycling/web"
