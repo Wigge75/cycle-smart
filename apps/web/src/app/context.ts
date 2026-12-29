@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { Ride, summarize, type Journal, type RidePoint, type RideStep, type RideSummary, type RideTotals, type Workout } from '@cycling/core';
+import type { ImportResult } from '../speicher/transfer.ts';
 import type { Profile } from './profiles.ts';
 
 /** Eine gespeicherte Fahrt mit allen Werten, Grundlage der Zusammenfassung. */
@@ -33,6 +34,8 @@ export interface AppState {
   dark: boolean;
   startRide: (workout: Workout | null, freeWatts?: number) => void;
   lastRide: FinishedRide | null;
+  /** Ergänzt Profile, Trainings und Fahrten aus einer Exportdatei. */
+  importData: (file: File) => Promise<ImportResult>;
   /** Beendete Fahrten dieses Profils, neueste zuerst. */
   rides: RideSummary[];
 }

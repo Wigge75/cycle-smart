@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { Profile } from '../app/profiles.ts';
+import type { ImportData } from './DataSection.tsx';
 import { NewProfile } from './NewProfile.tsx';
 
 /** `onCreate` fehlt im Demo-Modus, dort gibt es nur die Beispielprofile. */
-export function ProfileChoice({ profiles, onChoose, onCreate }: { profiles: Profile[]; onChoose: (p: Profile) => void; onCreate?: (p: Profile) => void }) {
+export function ProfileChoice({ profiles, onChoose, onCreate, onImport }: { profiles: Profile[]; onChoose: (p: Profile) => void; onCreate?: (p: Profile) => void; onImport: ImportData }) {
   const [creating, setCreating] = useState(false);
-  if (onCreate && (creating || !profiles.length)) return <NewProfile onCreate={onCreate} onCancel={profiles.length ? () => setCreating(false) : undefined} />;
+  if (onCreate && (creating || !profiles.length)) return <NewProfile onCreate={onCreate} onCancel={profiles.length ? () => setCreating(false) : undefined} onImport={profiles.length ? undefined : onImport} />;
   return (
     <div className="app"><div className="seite"><main className="seite-wahl">
       <h1>Wer fährt heute?</h1>

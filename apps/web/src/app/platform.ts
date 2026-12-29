@@ -2,6 +2,7 @@
 // (`?demo`): Er lädt die Seite neu, kennt nur den Simulator und speichert nichts auf der Festplatte.
 import type { NativeBridge, NativeEvent } from '@cycling/bluetooth';
 import { log } from '../speicher/protocol.ts';
+import { Intervals, webIntervals, type IntervalsCall } from '../speicher/intervals.ts';
 import { WorkoutStore } from '../speicher/workouts.ts';
 import { MemoryStore, NativeStore, type FileStore } from '../speicher/store.ts';
 import { browserDevice, WebStore } from '../speicher/web.ts';
@@ -35,6 +36,8 @@ export const bridge = handler ? createBridge(handler) : null;
 export const store: FileStore = bridge && !demo ? new NativeStore((op, args) => bridge.call(op, args)) : inBrowserApp && !demo ? new WebStore() : new MemoryStore();
 
 export const ownWorkouts = new WorkoutStore(store);
+/** Kalender von intervals.icu, nur mit echten Daten. Am Mac kennt nur der Swift-Teil die Adresse. */
+export const intervals = demo ? null : new Intervals(store, bridge ? (path, key) => bridge.call('intervals', { path, key }) as ReturnType<IntervalsCall> : webIntervals);
 /** Für Texte wie „auf diesem iPad“. */
 const browser = typeof navigator === 'undefined' ? 'Browser' : browserDevice(navigator.userAgent, navigator.maxTouchPoints);
 export const thisDevice = inMacApp ? 'Mac' : browser === 'Browser' ? 'Gerät' : browser;

@@ -9,8 +9,10 @@ Kostenlose Mac-App für Indoor-Cycling mit dem einem Smart-Trainer. Sie steuert 
 - **Fahren:** nach Trainingsplan oder frei mit gewählter Wattzahl. Die Intensität lässt sich während der Fahrt ändern.
 - **Trainings:** 15 Beispiele sind dabei, eigene lädst du als MRC-Dateien, auch ganze Ordner auf einmal.
 - **Sicher gespeichert:** Jede Sekunde landet sofort auf der Festplatte. Eine unterbrochene Fahrt kannst du fortsetzen, speichern oder verwerfen.
+- **Kalender:** geplante Radtrainings der nächsten zwei Wochen aus intervals.icu, mit deinem eigenen API-Schlüssel.
 - **Garmin Connect:** Fahrt als FIT-Datei sichern und dort von Hand importieren.
 - **Profile:** mehrere Personen auf einem Mac, jede mit eigener FTP, eigenen Zonen und eigenem Brustgurt.
+- **Export und Import:** alle Profile, Trainings und Fahrten in einer Datei, als Sicherung oder für einen anderen Mac.
 - **Demo-Modus:** alles ohne Trainer ausprobieren, unter „Geräte“.
 
 ## Geräte
@@ -37,12 +39,10 @@ Danach Profil anlegen, unter „Geräte“ den Trainer suchen und Bluetooth erla
 
 - **Tasten beim Fahren:** Leertaste für Pause und Weiter. Pfeil hoch und runter ändern um 1 % oder 5 W, mit Umschalt um 5 % oder 20 W.
 - **Tempo und Kilometer** sind aus den Watt berechnet: ebene Strecke, dein Gewicht plus 10 kg Rad.
-- **Deine Daten** bleiben auf deinem Mac in `~/Library/Application Support/Cycle Smart`, siehe [Speicherformat](docs/speicherformat.md). Die App schickt nichts ins Internet.
+- **Deine Daten** bleiben auf deinem Mac in `~/Library/Application Support/Cycle Smart`, siehe [Speicherformat](docs/speicherformat.md). Ins Internet geht die App nur, wenn du intervals.icu verbindest, und dann nur dorthin. Der Schlüssel liegt unverschlüsselt in `schluessel.json`, lesbar nur für deinen Mac-Benutzer, und ist nicht im Export.
 
 ## Geplant
 
-- Trainingskalender aus intervals.icu
-- Export und Import aller Daten
 - Englische Oberfläche
 - Windows, zuerst im Browser
 
@@ -64,4 +64,4 @@ Danach Profil anlegen, unter „Geräte“ den Trainer suchen und Bluetooth erla
 
 ## Lizenz
 
-[MIT](LICENSE) für den Code dieses Projekts. Pakete anderer Anbieter behalten ihre eigene Lizenz, darunter das Garmin FIT SDK. Cycle Smart gehört nicht zu Wahoo, Garmin oder intervals.icu.
+[MIT](LICENSE) für den Code dieses Projekts. Mitgelieferte Pakete behalten ihre eigene Lizenz: React (MIT) und die Schrift Hanken Grotesk (OFL 1.1). Die FIT-Dateien schreibt eigener Code. Cycle Smart gehört nicht zu Wahoo, Garmin oder intervals.icu.

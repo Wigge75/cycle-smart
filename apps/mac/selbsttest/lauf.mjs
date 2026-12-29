@@ -2,11 +2,13 @@
 // Eigener Datenordner, die Fahrten des Nutzers bleiben unberührt. Prüft nicht den Funk. Dauer: rund 2 Minuten.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { gunzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Decoder, Stream } from '@garmin/fitsdk';
+import { createServer } from 'node:http';
+import { readFit } from '../../../packages/core/src/fitreader.ts';
 import { fitName, readJournal } from '../../../packages/core/src/index.ts';
 
 const here = dirname(fileURLToPath(import.meta.url)), exe = join(here, '../build/Cycle Smart.app/Contents/MacOS/Cycle Smart');
@@ -14,12 +16,12 @@ const work = mkdtempSync(join(tmpdir(), 'cycle-smart-selbsttest-')), data = join
 mkdirSync(data); mkdirSync(pictures);
 
 /** Startet die App mit einem Teil. `killAt`: hartes Beenden, sobald dieser Text gemeldet wird. */
-function run(part, killAt, args = []) {
+function run(part, killAt, { args = [], values = '', folder = data } = {}) {
   const script = join(work, `${part}.js`);
-  writeFileSync(script, readFileSync(join(here, 'hilfen.js'), 'utf8') + readFileSync(join(here, `${part}.js`), 'utf8'));
+  writeFileSync(script, values + readFileSync(join(here, 'hilfen.js'), 'utf8') + readFileSync(join(here, `${part}.js`), 'utf8'));
   return new Promise((done, fail) => {
     console.log(`\n${part}`);
-    const app = spawn(exe, ['--selbsttest', script, '--daten', data, '--bilder', pictures, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const app = spawn(exe, ['--selbsttest', script, '--daten', folder, '--bilder', pictures, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', errors = '';
     let limit; const patience = () => { clearTimeout(limit); limit = setTimeout(() => app.kill('SIGKILL'), 25_000); }; patience(); // so lange ohne Meldung gilt als hängen geblieben
     app.stdout.on('data', (d) => { patience(); out += d; process.stdout.write(d); if (killAt && out.includes(killAt)) app.kill('SIGKILL'); });
@@ -34,6 +36,17 @@ const rides = () => readdirSync(join(data, 'fahrten')).filter((f) => f.endsWith(
 const journal = (f) => readJournal(readFileSync(join(data, 'fahrten', f), 'utf8'));
 const commands = () => readFileSync(join(data, 'befehle.txt'), 'utf8').trim().split('\n');
 const targets = (list) => list.filter((c) => c.startsWith('05')).map((c) => parseInt(c.slice(3, 5), 16) + 256 * parseInt(c.slice(6, 8), 16));
+
+/** Ersatz für intervals.icu mit einem gültigen Schlüssel. */
+const KEY = 'schluessel-selbsttest';
+const icu = createServer((q, r) => {
+  const ok = q.headers.authorization === `Basic ${Buffer.from(`API_KEY:${KEY}`).toString('base64')}`, day = (n) => new Date(Date.now() + n * 86_400_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
+  const long = { workout_filename: 'plan.mrc', workout_file_base64: Buffer.from('[COURSE HEADER]\nMINUTES PERCENT\n[END COURSE HEADER]\n[COURSE DATA]\n0 45\n10 70\n10 95\n18 95\n18 50\n22 50\n22 95\n30 95\n30 50\n40 40\n[END COURSE DATA]\n').toString('base64') };
+  r.writeHead(ok ? 200 : 401, { 'content-type': 'application/json' }).end(JSON.stringify(!ok ? { status: 401 } : q.url.endsWith('/athlete/0') ? { name: 'Testkonto' } : [
+    { id: 1, type: 'VirtualRide', start_date_local: day(0), name: 'Schwelle geplant', ...long }, { id: 2, type: 'Ride', start_date_local: day(2), name: 'Lockere Ausfahrt' }, { id: 3, type: 'Run', start_date_local: day(1), name: 'Lauf', ...long },
+    ...[3, 5, 8, 10].map((n) => ({ id: n + 10, type: 'VirtualRide', start_date_local: day(n), name: `Training in ${n} Tagen`, ...long }))]));
+}).listen(0, '127.0.0.1');
+await new Promise((done) => icu.once('listening', done)); icu.unref();
 
 try {
   const first = await run('teil1', 'BEREIT'), shown = Number(/BEREIT (\d+)/.exec(first)[1]);
@@ -50,9 +63,8 @@ try {
   const done = journal(rides()[0]);
   assert.ok(done.endedAt && done.points.length >= killed.points.length + 5); assert.deepEqual(done.points.slice(0, killed.points.length), killed.points, 'die ersten Sekunden sind unverändert');
   assert.ok(done.points.every((p, i) => p.t === i + 1), 'keine Sekunde fehlt oder ist doppelt');
-  const fit = new Decoder(Stream.fromBuffer(readFileSync(join(data, fitName(done))))); assert.ok(fit.checkIntegrity(), 'die FIT-Datei ist unbeschädigt');
-  const { messages, errors } = fit.read(); assert.deepEqual(errors, []); assert.equal(messages.recordMesgs.length, done.points.length);
-  assert.ok(Math.abs(messages.sessionMesgs[0].totalDistance - done.points.reduce((a, p) => a + p.powerSpeed, 0)) < 0.02, 'die FIT-Datei enthält die Kilometer aus den Watt');
+  const fit = readFit(readFileSync(join(data, fitName(done)))); assert.equal(fit.record.length, done.points.length);
+  assert.ok(Math.abs(fit.session[0].totalDistance - done.points.reduce((a, p) => a + p.powerSpeed, 0)) < 0.02, 'die FIT-Datei enthält die Kilometer aus den Watt');
   const quit = commands().slice(from); assert.deepEqual(quit.slice(-3), ['08 01', '01', 'getrennt'], 'beim Beenden wird der Widerstand gelöst');
   assert.ok(targets(quit).length > 1);
 
@@ -63,9 +75,18 @@ try {
   const folder = join(work, 'Sammlung'); mkdirSync(join(folder, 'Berge'), { recursive: true }); mkdirSync(join(folder, 'Tempo'));
   const mrc = (body) => `[COURSE HEADER]\nMINUTES PERCENT\n[END COURSE HEADER]\n[COURSE DATA]\n${body}\n[END COURSE DATA]\n`;
   writeFileSync(join(folder, 'Berge/Anstieg_SP12.mrc'), mrc('0 70\n7 90')); writeFileSync(join(folder, 'Tempo/Umbenannt.mrc'), mrc('0 60\n3 60')); writeFileSync(join(folder, 'notiz.txt'), 'kein Training');
-  await run('teil4', null, ['--ordner', folder]);
+  await run('teil4', null, { args: ['--ordner', folder, '--intervals', `http://127.0.0.1:${icu.address().port}`], values: `const KEY = '${KEY}';\n` });
   const own = readdirSync(join(data, 'trainings')).map((f) => JSON.parse(readFileSync(join(data, 'trainings', f), 'utf8')));
   assert.deepEqual(own.map((w) => [w.title ?? w.fileName, w.tags]).sort(), [['Mein Berg', ['Berge', 'Lieblinge']], ['Selbsttest_SP5.mrc', []], ['Umbenannt_SP9.mrc', ['Tempo']]], 'Trainings stehen so auf der Festplatte');
   assert.equal(JSON.parse(readFileSync(join(data, 'profile.json'), 'utf8')).profiles[0].ftp, 205, 'die neue FTP ist gespeichert');
+  assert.equal(statSync(join(data, 'schluessel.json')).mode & 0o777, 0o600, 'die Schlüsseldatei liest nur der Nutzer');
+  for (const f of readdirSync(data, { recursive: true, withFileTypes: true })) if (f.isFile() && f.name !== 'schluessel.json') assert.ok(!readFileSync(join(f.parentPath, f.name)).includes(KEY), `kein Schlüssel in ${f.name}`);
+
+  // Umzug auf einen leeren Rechner
+  const pack = readFileSync(join(data, readdirSync(data).find((f) => f.endsWith('.json.gz')))), fresh = join(work, 'neuer-rechner'); mkdirSync(fresh);
+  assert.ok(!gunzipSync(pack).includes(KEY), 'kein Schlüssel im Export');
+  await run('teil5', null, { folder: fresh, values: `const PACK = '${pack.toString('base64')}';\n` });
+  for (const f of rides()) assert.deepEqual(readFileSync(join(fresh, 'fahrten', f)), readFileSync(join(data, 'fahrten', f)), 'Fahrten Byte für Byte gleich');
+  assert.deepEqual(readdirSync(join(fresh, 'trainings')).sort(), readdirSync(join(data, 'trainings')).sort());
   console.log(`\nSelbsttest bestanden. Bilder: ${pictures}`);
 } catch (e) { console.error(`\nSelbsttest FEHLGESCHLAGEN: ${e.message}\nDaten: ${work}`); process.exit(1); }

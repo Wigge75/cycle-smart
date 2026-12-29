@@ -1,4 +1,4 @@
-// Geplante Trainings mit Datum. Bisher nutzt das nur der Demo-Modus, die Anbindung an intervals.icu folgt.
+// Geplante Trainings mit Datum. Sie kommen aus intervals.icu (intervals.ts) oder im Demo-Modus aus library.ts.
 import { MrcError, parseMrc, type Workout } from '@cycling/core';
 
 /** `text` ist die MRC-Datei, `null` ohne Wattvorgaben. `date`: Kalendertag. */

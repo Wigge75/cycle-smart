@@ -8,6 +8,14 @@ await click('Titel und Schlagworte'); await until(() => document.getElementById(
 await click('Speichern'); await until(() => document.querySelector('.vorschau').innerText.includes('Mein Berg'), 'neuer Titel'); check(page().includes('Lieblinge'), 'Titel und Schlagworte geändert');
 go('profil'); await until(() => document.getElementById('ftp'), 'Profil'); type(document.getElementById('ftp'), '205'); await click('Speichern'); await sees('Gespeichert');
 
-check(!/Server|Google-Konto|intervals\.icu/.test(page()), 'im Profil steht nichts von einem Server');
-go('start'); await sees('Letzte Fahrten'); await wait(300); check(document.documentElement.scrollHeight <= innerHeight, 'die Startseite passt ohne Scrollen auf den Bildschirm'); picture('21-start'); await wait(300);
+// Kalender: Schlüssel eingeben, falscher zuerst. intervals.icu spielt lauf.mjs auf diesem Mac
+const keyField = () => document.getElementById('key');
+go('start'); await sees('Verbinde im Profil intervals.icu'); check(true, 'ohne Schlüssel erklärt die Startseite den Weg'); go('profil'); await until(keyField, 'Schlüsselfeld'); keyField().scrollIntoView({ block: 'center' }); await wait(200); picture('22-schluessel');
+type(keyField(), 'falscher-schluessel'); await click('Kalender verbinden'); await sees('nimmt den Schlüssel nicht an'); check(true, 'falscher Schlüssel wird erklärt');
+type(keyField(), KEY); await click('Kalender verbinden'); await sees('Verbunden mit Testkonto'); check(!keyField(), 'richtiger Schlüssel verbindet und verschwindet'); button('Schlüssel ersetzen').scrollIntoView({ block: 'center' }); await wait(200); picture('23-verbunden');
+go('start'); await sees('Schwelle geplant'); check(document.querySelector('.heute h1').innerText === 'Schwelle geplant' && page().includes('Heute, 40 min'), 'das Training von heute steht auf der Startseite'); check(page().includes('Ohne Wattvorgaben') && page().includes('Lockere Ausfahrt') && !page().includes('Lauf'), 'nur Radtrainings, ohne Watt mit Hinweis');
+scrollTo(0, 0); const start = document.querySelector('.heute .knopf').getBoundingClientRect(); check(start.bottom <= innerHeight, 'der Startknopf ist ohne Scrollen zu sehen');
+await wait(200); picture('24-kalender'); await click('Dunkel').catch(() => {}); await wait(400); picture('25-kalender-dunkel'); await wait(300);
+check(document.documentElement.scrollHeight <= innerHeight, 'die Startseite passt ohne Scrollen auf den Bildschirm');
+go('profil'); await click('Daten exportieren'); await sees('Exportiert: 2 Fahrten und 3 Trainings.'); check(true, 'Export geschrieben'); button('Daten exportieren').scrollIntoView({ block: 'center' }); await wait(200); picture('26-daten'); await wait(300);
 return 'Teil 4';

@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { POWER_ZONE_LIMITS, PULSE_ZONE_LIMITS, ZONE_NAMES, zoneRanges, zoneStarts } from '@cycling/core';
 import { useApp } from '../app/context.ts';
-import { demo } from '../app/platform.ts';
+import { demo, intervals } from '../app/platform.ts';
 import type { Theme } from '../app/profiles.ts';
 import { Icon } from '../bausteine/Icon.tsx';
 import { Page } from '../bausteine/Page.tsx';
+import { DataSection } from './DataSection.tsx';
+import { IntervalsSection } from './IntervalsSection.tsx';
 
 export type Field = 'ftp' | 'maxHeartRate' | 'weight' | 'maxWatts';
 export const FIELDS: [Field, string, string][] = [['ftp', 'FTP', 'W'], ['maxHeartRate', 'Maximalpuls', 'bpm'], ['weight', 'Gewicht', 'kg'], ['maxWatts', 'Wattgrenze', 'W']];
@@ -77,7 +79,7 @@ export function ProfilePage() {
                 <div id={`${k}-f`}>{error && <Fault>{error}</Fault>}</div></div>
             );
           })}</div>
-          {/* Nur zum Ausprobieren, die echte Anbindung folgt */}
+          {/* Nur zum Ausprobieren. Mit echten Daten steht hier IntervalsSection */}
           {demo && <section className="block"><h2>intervals.icu</h2>
             {replacing ? (
               <div className="feld"><label htmlFor="key">Schlüssel</label><div className="eingabe"><input id="key" type="password" autoComplete="off" placeholder="Hier einfügen" aria-describedby="keyhilfe" autoFocus /></div>
@@ -91,6 +93,8 @@ export function ProfilePage() {
           </section>}
           <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}><legend style={{ padding: 0, fontSize: 20, fontWeight: 500 }}>Darstellung</legend>
             <div className="wahl">{THEMES.map(([v, label]) => <label key={v}><input type="radio" name="thema" checked={profile.theme === v} onChange={() => updateProfile({ theme: v })} /><span>{label}</span></label>)}</div></fieldset>
+          {intervals && <IntervalsSection key={profile.id} intervals={intervals} />}
+          {!demo && <DataSection />}
         </div>
         <div className="rechts-spalte"><div className="block" style={{ gap: 26 }}>
           <section><h2>Leistungszonen</h2>{ftp ? <Zones starts={zoneStarts(ftp, POWER_ZONE_LIMITS)} unit="W" names /> : <p className="soft" style={{ marginTop: 8 }}>Trag deine FTP ein, dann stehen hier deine Zonen.</p>}</section>

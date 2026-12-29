@@ -2,8 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { JOURNAL_VERSION, Ride, summarize, type Journal, type RideSummary, type Workout } from '@cycling/core';
 import { AppContext, finishedRide, navigate, restoreRide, SILENCE_MS, useMedia, usePath, type AppState, type FinishedRide } from './app/context.ts';
 import { clock, connectAll, devices, simulator } from './app/devices.ts';
-import { demo, keepAwake, stopsWhenHidden } from './app/platform.ts';
-import { rememberedProfile, rememberProfile, riderOf, saveProfiles, type Profile } from './app/profiles.ts';
+import { demo, intervals, keepAwake, ownWorkouts, stopsWhenHidden, store } from './app/platform.ts';
+import { loadProfiles, rememberedProfile, rememberProfile, riderOf, saveProfiles, type Profile } from './app/profiles.ts';
 import { clockText } from './app/format.ts';
 import { PrototypeBar } from './app/PrototypeBar.tsx';
 import { RideController } from './fahrt/controller.ts';
@@ -18,11 +18,14 @@ import { Start } from './seiten/Start.tsx';
 import { Summary } from './seiten/Summary.tsx';
 import type { ArchiveContent, RideArchive } from './speicher/archive.ts';
 import { log, logSince, onLog } from './speicher/protocol.ts';
+import { importAll } from './speicher/transfer.ts';
 
 const TITLES: Record<string, string> = { start: 'Start', bibliothek: 'Bibliothek', fahrten: 'Fahrten', geraete: 'Geräte', profil: 'Profil', zusammenfassung: 'Zusammenfassung', fahrt: 'Fahrt' };
 
 /** Das Protokoll einer Fahrt beginnt mit dem Verbinden kurz davor. */
 const LOG_BEFORE_MS = 15 * 60_000;
+/** So oft holt die App den Kalender neu. */
+const CALENDAR_EVERY_MS = 10 * 60_000;
 const rideId = (at: number) => { const d = new Date(at - new Date(at).getTimezoneOffset() * 60_000); return `${d.toISOString().slice(0, 19).replace('T', '_').replaceAll(':', '-')}_${Math.random().toString(36).slice(2, 5)}`; };
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -44,6 +47,14 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
 
   const choose = (p: Profile) => { setProfileId(p.id); navigate('start', true); };
   const createProfile = (p: Profile) => { const next = [...profiles, p]; setProfiles(next); saveProfiles(next); choose(p); };
+  /** Danach gilt, was auf der Festplatte steht: Der Import ergänzt dort nur Fehlendes. */
+  const importData = useCallback(async (file: File) => {
+    const result = await importAll(store, new Uint8Array(await file.arrayBuffer())), next = await loadProfiles();
+    await ownWorkouts.load(next.map((p) => p.id));
+    setFinished((await archive.load()).finished); setProfiles(next);
+    log(`Import: ${result.rides} Fahrten, ${result.workouts} Trainings, ${result.profiles} Profile`);
+    return result;
+  }, [archive]);
   const updateProfile = useCallback((changes: Partial<Profile>) => setProfiles((all) => {
     const next = all.map((p) => (p.id === profileId ? { ...p, ...changes } : p));
     saveProfiles(next);
@@ -104,11 +115,20 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
     if (active && page !== 'fahrt') navigate('fahrt');
     else if (!active && (!TITLES[page] || page === 'fahrt' || (page === 'zusammenfassung' && !lastRide))) navigate('start', true);
   }, [active, page, lastRide]);
+  // Kalender: beim Start, sobald das Netz wieder da ist und alle paar Minuten. Nie während einer Fahrt
+  useEffect(() => {
+    if (!intervals || active || !profileId) return;
+    const refresh = () => { intervals!.refresh(profileId).catch((e: unknown) => log(`Kalender: ${errorText(e)}`)); };
+    refresh();
+    const timer = setInterval(refresh, CALENDAR_EVERY_MS);
+    addEventListener('online', refresh);
+    return () => { clearInterval(timer); removeEventListener('online', refresh); };
+  }, [active, profileId]);
   const title = active ? 'Fahrt' : profile ? TITLES[page] : 'Profil wählen';
   useEffect(() => { document.title = `${title ?? 'Start'} – Cycle Smart`; scrollTo(0, 0); }, [title]);
 
   const app = useMemo<AppState | null>(() => profile && {
-    profile, updateProfile, dark, lastRide, rides: finished.filter((r) => r.riderId === profile.id),
+    profile, updateProfile, importData, dark, lastRide, rides: finished.filter((r) => r.riderId === profile.id),
     switchProfile: () => { setProfileId(null); setLastRide(null); navigate('start', true); },
     startRide: (workout: Workout | null, freeWatts?: number) => {
       const now = clock.now(), ride = new Ride({ workout, ftp: profile.ftp, maxWatts: profile.maxWatts, freeWatts, riderKg: profile.weight, silenceMs: demo ? undefined : SILENCE_MS }, now);
@@ -121,13 +141,13 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
       setActive(new RideController(ride, devices, clock.now, recorder));
       navigate('fahrt');
     },
-  }, [profile, updateProfile, dark, lastRide, finished, archive]);
+  }, [profile, updateProfile, importData, dark, lastRide, finished, archive]);
 
   return (
     <>
       {demo && <PrototypeBar page={active ? 'ride' : profile && page === 'geraete' ? 'devices' : 'other'} />}
       {!active && open[0] ? <OpenRide key={open[0].head.id} journal={open[0]} onResume={resume} onFinish={finishOpen} onDiscard={discardOpen} />
-        : !app ? <ProfileChoice profiles={profiles} onChoose={choose} onCreate={demo ? undefined : createProfile} /> : (
+        : !app ? <ProfileChoice profiles={profiles} onChoose={choose} onCreate={demo ? undefined : createProfile} onImport={importData} /> : (
         <AppContext value={app}>
           {active ? <RideScreen controller={active} saveError={saveError} onSave={() => void end(true)} onDiscard={() => void end(false)} />
             : page === 'bibliothek' ? <Library />

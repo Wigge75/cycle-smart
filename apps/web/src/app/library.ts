@@ -2,8 +2,8 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { parseMrc, plannedTss, type Workout } from '@cycling/core';
 import { parseStored, type StoredWorkout } from '../speicher/workouts.ts';
-import type { Planned } from '../speicher/calendar.ts';
-import { demo, ownWorkouts } from './platform.ts';
+import { upcoming, type Planned } from '../speicher/calendar.ts';
+import { demo, intervals, ownWorkouts } from './platform.ts';
 import { sortTags } from './types.ts';
 
 const files = import.meta.glob<string>('../beispiele/**/*.mrc', { query: '?raw', import: 'default', eager: true });
@@ -51,8 +51,10 @@ const demoPlan = (profileId: string, now: Date): Planned[] => (PLANS[profileId] 
   return workout ? [{ id, date: new Date(now.getFullYear(), now.getMonth(), now.getDate() + days), today: !days, name: workout.name, workout }] : [];
 });
 
-/** Geplante Trainings ab heute, bisher nur im Demo-Modus. */
+const never = () => () => {};
+/** Geplante Trainings ab heute. `state` `null`: nicht mit intervals.icu verbunden. */
 export function usePlan(profileId: string) {
-  const today = new Date().toDateString();
-  return useMemo(() => (demo ? demoPlan(profileId, new Date(today)) : []), [profileId, today]);
+  const state = useSyncExternalStore(intervals?.subscribe ?? never, () => intervals?.of(profileId) ?? null), today = new Date().toDateString();
+  const plan = useMemo(() => (demo ? demoPlan(profileId, new Date(today)) : upcoming(state?.events ?? [], new Date(today))), [profileId, state?.events, today]);
+  return { plan, state };
 }

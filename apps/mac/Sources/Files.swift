@@ -43,6 +43,8 @@ final class Files {
             guard let text = a["text"] as? String else { throw Problem(errorDescription: "Text fehlt") }
             try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(text.utf8).write(to: url, options: .atomic)
+            // Enthält die Schlüssel für intervals.icu
+            if url.lastPathComponent == "schluessel.json" { try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path) }
         case "fileAppend":
             guard let text = a["text"] as? String else { throw Problem(errorDescription: "Text fehlt") }
             try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

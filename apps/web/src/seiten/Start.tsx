@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import type { ConnectionState } from '@cycling/bluetooth';
 import { powerZone, workoutPeak, workoutSeconds, type Workout } from '@cycling/core';
 import type { Planned } from '../speicher/calendar.ts';
 import { load, usePlan } from '../app/library.ts';
 import { navigate, useApp, useMedia, useNarrow } from '../app/context.ts';
 import { devices, useConnection } from '../app/devices.ts';
-import { demo, inBrowserApp, thisDevice } from '../app/platform.ts';
-import { dateText, dayText, minutes } from '../app/format.ts';
+import { demo, inBrowserApp, intervals, thisDevice } from '../app/platform.ts';
+import { dateText, dayText, minutes, timeText, weekday } from '../app/format.ts';
 import { StepButton } from '../bausteine/StepButton.tsx';
 import { Page } from '../bausteine/Page.tsx';
 import { PlanChart } from '../bausteine/WorkoutChart.tsx';
@@ -21,11 +21,26 @@ const STATE: Record<ConnectionState, [string, string]> = {
 const VISIBLE = 3;
 type Ready = Planned & { workout: Workout };
 
+function Refresh() {
+  const { profile } = useApp(), running = useSyncExternalStore(intervals!.subscribe, () => intervals!.busy(profile.id));
+  return <button className="leise" type="button" disabled={running} onClick={() => void intervals!.refresh(profile.id)}>{running ? 'Lädt …' : 'Aktualisieren'}</button>;
+}
+/** Sagt, warum im Kalender nichts oder womöglich etwas Altes steht. */
+function PlanNote() {
+  const { profile } = useApp(), { plan, state } = usePlan(profile.id);
+  if (demo) return null;
+  if (!state) return <p className="soft" style={{ marginTop: 10 }}>Verbinde im <a href="#/profil">Profil</a> intervals.icu, dann stehen hier deine geplanten Trainings.</p>;
+  const stand = state.fetchedAt !== null && ` Stand: ${weekday(new Date(state.fetchedAt))}, ${timeText(new Date(state.fetchedAt))} Uhr.`;
+  if (state.problem === 'key') return <p className="soft" style={{ marginTop: 10 }}>intervals.icu nimmt deinen Schlüssel nicht mehr an. Bitte ersetze ihn im <a href="#/profil">Profil</a>.{stand}</p>;
+  if (state.problem) return <p className="soft" style={{ marginTop: 10 }}>intervals.icu ist gerade nicht erreichbar.{stand}</p>;
+  return plan.length || state.fetchedAt === null ? null : <p className="soft" style={{ marginTop: 10 }}>In den nächsten zwei Wochen ist kein Radtraining geplant.</p>;
+}
+
 export function Start() {
   const { profile, startRide, rides } = useApp();
-  const all = usePlan(profile.id), plan = all.filter((p): p is Ready => p.workout !== null), unreadable = all.filter((p) => !p.workout);
+  const { plan: all, state } = usePlan(profile.id), plan = all.filter((p): p is Ready => p.workout !== null), unreadable = all.filter((p) => !p.workout);
   const [selected, select] = useState<string | null>(null);
-  const outside = unreadable.find((p) => p.today), known = demo;
+  const outside = unreadable.find((p) => p.today), known = demo || !!state?.fetchedAt;
   const [freeWatts, setFreeWatts] = useState(() => Math.round((profile.ftp * 0.57) / 5) * 5);
   const kickr = useConnection(devices.trainer), belt = useConnection(devices.heartRate), ready = kickr === 'connected';
   const narrow = useNarrow(), stacked = useMedia('(max-width:1000px)');
@@ -60,8 +75,9 @@ export function Start() {
           </div></section>
         )}
         <div className="rechts-spalte">
-          {demo && <section className="geplant">
-            <h2>Geplant{plan.length > VISIBLE && ` (${plan.length})`}</h2>
+          <section className="geplant">
+            <div className="kopfzeile"><h2>Geplant{plan.length > VISIBLE && ` (${plan.length})`}</h2>{state && <Refresh />}</div>
+            <PlanNote />
             <ul className={plan.length > VISIBLE ? 'tage rollt' : 'tage'}>{plan.map((p) => (
               <li key={p.id}><button type="button" aria-pressed={shown?.id === p.id} onClick={() => { select(p.id); if (stacked) scrollTo({ top: 0, behavior: 'smooth' }); }}>
                 <small>{p.today ? 'Heute' : dayText(p.date)}, {minutes(workoutSeconds(p.workout))} min</small>
@@ -69,7 +85,7 @@ export function Start() {
               </button></li>
             ))}</ul>
             {unreadable.length > 0 && <p className="hilfe ohne">Ohne Wattvorgaben, deshalb hier nicht fahrbar: {unreadable.map((p) => `${p.name} (${p.today ? 'heute' : dayText(p.date)})`).join(', ')}</p>}
-          </section>}
+          </section>
           {!demo && <section><h2>Letzte Fahrten</h2>{rides.length ? <LastRides rides={rides.slice(0, VISIBLE)} /> : <p className="soft" style={{ marginTop: 10 }}>{inBrowserApp ? `Auf diesem ${thisDevice} noch keine.` : 'Noch keine. Jede beendete Fahrt landet hier.'}</p>}</section>}
           <section className="frei">
             <h2>Frei fahren</h2>

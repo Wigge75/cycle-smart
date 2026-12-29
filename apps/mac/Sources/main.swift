@@ -2,7 +2,8 @@ import AppKit
 import WebKit
 
 // Zeigt die gebaute Oberfläche aus dem Programmpaket und gibt ihr Bluetooth, Dateien und wachen Bildschirm.
-// Selbsttest: --selbsttest <skript.js> --daten <ordner>, mit simulierten Geräten und eigenem Datenordner.
+// Das echte intervals.icu erreicht der Selbsttest nie.
+// Selbsttest: --selbsttest <skript.js> --daten <ordner> [--intervals <adresse>], mit simulierten Geräten und eigenem Datenordner.
 func argument(_ name: String) -> String? {
     guard let i = CommandLine.arguments.firstIndex(of: name), i + 1 < CommandLine.arguments.count else { return nil }
     return CommandLine.arguments[i + 1]
@@ -13,6 +14,7 @@ let appName = "Cycle Smart"
 final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKURLSchemeHandler, WKNavigationDelegate, WKUIDelegate {
     private let files: Files
     private let backend: Backend
+    private let intervals = Intervals(address: testScript == nil ? "https://intervals.icu" : argument("--intervals"))
     private var window: NSWindow!, web: WKWebView!, activity: NSObjectProtocol?
     private var scriptStarted = false, reloading = false, loaded = false, scriptRun = 0
     private let site = Bundle.main.resourceURL!.appendingPathComponent("web").standardizedFileURL
@@ -75,6 +77,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(a["text"] as? String ?? "", forType: .string); reply(true, nil)
         case "export": export(a["name"] as? String ?? "", Data(base64Encoded: a["data"] as? String ?? ""), reply)
+        case "intervals": intervals.call(a, reply)
         case _ where op.hasPrefix("file"): files.call(op, a, reply)
         default: backend.call(op, a, reply)
         }
@@ -127,14 +130,14 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { cleanUp { w.load(URLRequest(url: URL(string: "cycling://app/index.html")!)) } }
     private func cleanUp(_ done: @escaping () -> Void) { awake(false); backend.shutDown(done) }
 
-    /// Dateiauswahl der Bibliothek. Hängt am Fenster und hält Bluetooth nicht an.
+    /// Dateiauswahl der Bibliothek und des Imports. Hängt am Fenster und hält Bluetooth nicht an.
     func webView(_ w: WKWebView, runOpenPanelWith p: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping @MainActor ([URL]?) -> Void) {
         if testScript != nil { return done(p.allowsDirectories ? argument("--ordner").map { [URL(fileURLWithPath: $0)] } : nil) } // der Selbsttest kann kein Fenster bedienen
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = p.allowsMultipleSelection
         panel.canChooseDirectories = p.allowsDirectories
         panel.canChooseFiles = !p.allowsDirectories
-        panel.message = p.allowsDirectories ? "Ordner mit MRC-Dateien auswählen. Unterordner werden zu Schlagworten." : "MRC-Dateien auswählen. Mehrere auf einmal mit Umschalt oder Cmd + A."
+        panel.message = p.allowsDirectories ? "Ordner mit MRC-Dateien auswählen. Unterordner werden zu Schlagworten." : !p.allowsMultipleSelection ? "Exportdatei von Cycle Smart auswählen, sie endet auf .json.gz." : "MRC-Dateien auswählen. Mehrere auf einmal mit Umschalt oder Cmd + A."
         panel.prompt = "Laden"
         panel.beginSheetModal(for: window) { r in done(r == .OK ? panel.urls : nil) }
     }
