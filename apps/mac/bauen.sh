@@ -10,6 +10,7 @@ NEW="build/neu/$NAME.app"; C="$NEW/Contents"
 rm -rf build/neu; mkdir -p "$C/MacOS" "$C/Resources"
 swiftc -swift-version 5 -O -target arm64-apple-macosx14.0 Sources/*.swift -o "$C/MacOS/$NAME"
 cp -R "$WEB" "$C/Resources/web"
+cp ../../LICENSE ../web/public/THIRD-PARTY-LICENSES.txt "$C/Resources/"
 swift Icon.swift ../web/public/icon.svg build/neu/App.iconset
 iconutil -c icns build/neu/App.iconset -o "$C/Resources/App.icns"
 cat > "$C/Info.plist" <<P

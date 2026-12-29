@@ -4,7 +4,7 @@
 
 Free Mac app for indoor cycling with a smart trainer. It controls the resistance to follow a workout (ERG mode), saves every ride on your own Mac and creates FIT files to upload to training platforms. No account, no subscription, no server.
 
-**Status:** work in progress, there is no finished version to download yet. This is a hobby project without support.
+**Status:** usable, but young. There is no ready-made download, you [build the app yourself](#build-it-yourself). This is a hobby project without support.
 
 ## What the app can do
 
@@ -20,7 +20,14 @@ Free Mac app for indoor cycling with a smart trainer. It controls the resistance
 
 ## Devices
 
-Bluetooth control was tested with a Wahoo KICKR CORE 2 and a Garmin HRM-Dual chest strap. Other trainers that support the Bluetooth standard FTMS may work but have not been tested. Reconnecting after a dropout and continuing a ride have only been tested with simulated devices so far.
+Tested with a Wahoo KICKR CORE 2 and a Garmin HRM-Dual chest strap, so far in one short workout of 6 minutes:
+
+- The resistance follows the target power, also when you change the intensity.
+- The ride pauses when you stop pedalling and resumes when you start again.
+- After pulling the trainer's power plug, the app reconnects and the ride goes on as soon as you pedal.
+- The FIT file imports into Garmin Connect, and planned workouts from intervals.icu appear.
+
+Only tested with simulated devices so far: continuing a ride after the app was closed or crashed. Other trainers that support the Bluetooth standard FTMS may work but have not been tested.
 
 ## Build it yourself
 
@@ -68,4 +75,4 @@ Code comments are in German. Interface texts are written in German in the code, 
 
 ## License
 
-[MIT](LICENSE) for the code of this project. Bundled packages keep their own licenses: React (MIT) and the Hanken Grotesk font (OFL 1.1). FIT files are written by the project's own code. Cycle Smart is not affiliated with Wahoo, Garmin or intervals.icu.
+[MIT](LICENSE) for the code of this project. Bundled packages keep their own licenses: React (MIT) and the Hanken Grotesk font (OFL 1.1), see [license texts](apps/web/public/THIRD-PARTY-LICENSES.txt). FIT files are written by the project's own code. Cycle Smart is not affiliated with Wahoo, Garmin or intervals.icu.
