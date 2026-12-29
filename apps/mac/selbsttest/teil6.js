@@ -20,6 +20,6 @@ const seconds = () => { const m = /(\d+):(\d\d) ridden/.exec(page()); return m ?
 await until(() => seconds() >= 5, 'Fahrt läuft', 15); english('Fahrbildschirm'); picture('34-ride');
 await click('Pause'); await sees('Paused for'); english('Pause'); await click('Resume'); await wait(1500);
 const before = seconds(); await mac('testDrop', { seconds: 2 }); await sees('offline', 3); english('Abbruch'); picture('35-lost'); await until(() => seconds() > before + 1, 'fährt weiter', 15);
-await click('Pause'); await click('End'); await sees('End\nride?'); english('Beenden'); picture('36-end'); await click('Discard'); await sees('Discard\nride?'); english('Verwerfen'); picture('37-discard'); await click('Back'); await click('Save'); await sees('To Garmin Connect');
+await click('Pause'); await click('End'); await sees('End\nride?'); english('Beenden'); picture('36-end'); await click('Discard'); await sees('Discard\nride?'); english('Verwerfen'); picture('37-discard'); await click('Back'); await click('Save'); await sees('As a FIT file');
 english('Zusammenfassung'); picture('38-summary'); await click('Copy log'); await sees('Copied');
 go('profil'); await sees('Power zones'); await choose(1, 'deutsch');

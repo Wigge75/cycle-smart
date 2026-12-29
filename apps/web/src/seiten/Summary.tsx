@@ -1,13 +1,17 @@
 import { errorText, locale, t, tr } from '../app/i18n.ts';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { fitFile, fitName, powerZone, pulseZone, workoutSeconds } from '@cycling/core';
-import { copyText, demo, saveFile } from '../app/platform.ts';
+import { copyText, demo, intervals, saveFile, uploads } from '../app/platform.ts';
 import { rideName, useApp, useNarrow, type FinishedRide } from '../app/context.ts';
 import { clockText, dateText, km, kmh, timeText } from '../app/format.ts';
 import { pulseStarts } from '../app/profiles.ts';
 import { Icon } from '../bausteine/Icon.tsx';
+import { Linked } from '../bausteine/Linked.tsx';
 import { Page } from '../bausteine/Page.tsx';
 import { RideChart } from '../bausteine/WorkoutChart.tsx';
+import { log } from '../speicher/protocol.ts';
+import { plannedEvent } from '../speicher/uploads.ts';
+import { Fault } from './ProfilePage.tsx';
 
 /** Protokoll der Fahrt als Text zum Verschicken. */
 function protocolText({ journal: { head, log, endedAt }, summary: s }: FinishedRide) {
@@ -21,7 +25,27 @@ function protocolText({ journal: { head, log, endedAt }, summary: s }: FinishedR
   ].join('\n');
 }
 
-const GarminSteps = () => <ol><li>{t('Öffne connect.garmin.com im Browser.')}</li><li>{t('Klick oben rechts auf die Wolke, dann auf „Daten importieren“.')}</li><li>{t('Wähl die FIT-Datei aus deinen Downloads.')}</li></ol>;
+const ImportSteps = () => <><p>{t('So geht es bei Garmin Connect:')}</p><ol><li>{t('Öffne connect.garmin.com im Browser.')}</li><li>{t('Klick oben rechts auf die Wolke, dann auf „Daten importieren“.')}</li><li>{t('Wähl die FIT-Datei aus deinen Downloads.')}</li></ol><p>{t('Bei Strava: Öffne strava.com/upload/select im Browser und wähl dort die FIT-Datei.')}</p></>;
+
+/** Hochladen auf Knopfdruck, auch für ältere Fahrten. Es zählt das Konto der Person, die gefahren ist. */
+function UploadSection({ ride: { journal } }: { ride: FinishedRide }) {
+  const { id, rider } = journal.head;
+  const connected = useSyncExternalStore(intervals!.subscribe, () => intervals!.of(rider.id) !== null);
+  const upload = useSyncExternalStore(uploads!.subscribe, () => uploads!.of(id)), busy = useSyncExternalStore(uploads!.subscribe, () => uploads!.busy(id));
+  const [error, setError] = useState('');
+  const send = () => { setError(''); uploads!.send(id, rider.id).catch((e: unknown) => { log(`Hochladen: ${errorText(e)}`); setError(errorText(e)); }); };
+  const again = upload !== null, why = error || (upload?.why && tr(upload.why));
+  return (
+    <section className="icu"><h2>intervals.icu</h2>
+      <div role="status">{busy ? <><strong style={{ fontWeight: 600 }}>{t('Wird hochgeladen …')}</strong><p>{t('Du kannst die Seite schon verlassen.')}</p></>
+        : upload?.state === 'done' ? <><strong style={{ fontWeight: 600 }}>{t('Bei intervals.icu angekommen')}</strong>{upload.unpaired && <p>{t('Dem geplanten Training ließ sie sich nicht zuordnen.')}</p>}</>
+        : !connected ? <p><Linked href="#/profil" text={t('Verbinde im [Profil] intervals.icu, dann kannst du Fahrten direkt hochladen.')} /></p>
+        : <>{why && <Fault>{why}</Fault>}
+          <p>{upload?.state === 'waiting' ? t('Noch nicht hochgeladen. Die App versucht es von selbst weiter.') : again ? t('Das Hochladen hat nicht geklappt.') : plannedEvent(journal) ? t('Die Fahrt wird dort deinem geplanten Training zugeordnet.') : t('Von selbst geht es, wenn du es im Profil einschaltest.')}</p></>}</div>
+      {connected && !busy && upload?.state !== 'done' && <button className="knopf" type="button" onClick={send}>{again ? t('Jetzt versuchen') : t('Zu intervals.icu hochladen')}</button>}
+    </section>
+  );
+}
 
 function Saved({ ride }: { ride: FinishedRide }) {
   const [note, setNote] = useState(''), [file, setFile] = useState<{ text: string; failed?: boolean }>({ text: '' });
@@ -33,12 +57,12 @@ function Saved({ ride }: { ride: FinishedRide }) {
   };
   return (
     <div className="unten">
-      <section className="datei"><h2>{t('Zu Garmin Connect')}</h2>
+      <section className="datei"><h2>{t('Als FIT-Datei')}</h2>
         <div className="reihe"><button className="knopf haupt" type="button" onClick={() => void exportFit()}><Icon name="laden" stroke={2.4} />{t('FIT-Datei sichern')}</button></div>
-        <p role={file.failed ? 'alert' : 'status'} className={file.text ? undefined : 'soft'}>{file.text ? <strong style={{ fontWeight: 600 }}>{file.text}</strong> : t('Gespeichert ist die Fahrt schon. So kommt sie zu Garmin:')}</p>
-        <GarminSteps /></section>
-      <section className="icu"><h2>{t('Protokoll')}</h2><p>{t('Verbindungen, Abbrüche und Fehler dieser Fahrt.')}</p>
-        <div className="reihe"><button className="knopf" type="button" onClick={copy}>{t('Protokoll kopieren')}</button><span role="status" className="soft">{note}</span></div></section>
+        <p role={file.failed ? 'alert' : 'status'} className={file.text ? undefined : 'soft'}>{file.text ? <strong style={{ fontWeight: 600 }}>{file.text}</strong> : t('Gespeichert ist die Fahrt schon. Die Datei ist für Garmin Connect, Strava und andere Plattformen.')}</p>
+        <ImportSteps /></section>
+      <div style={{ display: 'grid', gap: 28 }}><UploadSection key={ride.journal.head.id} ride={ride} /><section className="icu"><h2>{t('Protokoll')}</h2><p>{t('Verbindungen, Abbrüche und Fehler dieser Fahrt.')}</p>
+        <div className="reihe"><button className="knopf" type="button" onClick={copy}>{t('Protokoll kopieren')}</button><span role="status" className="soft">{note}</span></div></section></div>
     </div>
   );
 }
@@ -70,12 +94,12 @@ export function Summary({ ride, back }: { ride: FinishedRide; back?: boolean }) 
       </div>
       <RideChart steps={ride.steps} points={ride.points} ftp={ride.ftp} maxWatts={ride.maxWatts} width={Math.max(1, total)} height={narrow ? 80 : 90} />
       {!demo ? <Saved ride={ride} /> : <div className="unten">
-        <section className="datei"><h2>{t('Zu Garmin Connect')}</h2>
+        <section className="datei"><h2>{t('Als FIT-Datei')}</h2>
           <div className="reihe"><button className="knopf haupt" type="button" onClick={() => setAsked(true)}><Icon name="laden" stroke={2.4} />{t('FIT-Datei herunterladen')}</button></div>
-          <p role="status" className={asked ? undefined : 'soft'}>{asked ? <strong style={{ fontWeight: 600 }}>{t('Es wurde keine Datei erzeugt, damit keine simulierte Fahrt bei Garmin landet. Echte Fahrten sicherst du in der Mac-App.')}</strong> : t('In der Demo ohne Funktion. Mit echten Fahrten geht es so:')}</p>
-          <GarminSteps /></section>
+          <p role="status" className={asked ? undefined : 'soft'}>{asked ? <strong style={{ fontWeight: 600 }}>{t('Es wurde keine Datei erzeugt, damit keine simulierte Fahrt auf einer Plattform landet. Echte Fahrten sicherst du in der Mac-App.')}</strong> : t('In der Demo ohne Funktion. Mit echten Fahrten geht es so:')}</p>
+          <ImportSteps /></section>
         <section className="icu"><h2>intervals.icu</h2>
-          <div role="status">{!profile.upload ? <><strong style={{ fontWeight: 600 }}>{t('Upload ist aus')}</strong><p>{t('Garmin Connect gibt die Fahrt an intervals.icu weiter.')}</p></>
+          <div role="status">{!profile.upload ? <><strong style={{ fontWeight: 600 }}>{t('Upload ist aus')}</strong></>
             : uploaded ? <><strong style={{ fontWeight: 600 }}>{t('Bei intervals.icu angekommen')}</strong><p>{t('Nur simuliert, es wurde nichts hochgeladen.')}</p></>
               : <><strong style={{ fontWeight: 600 }}>{t('Wird hochgeladen …')}</strong><p>{t('Du kannst die Seite schon verlassen.')}</p></>}</div>
           <a className="leise" href="#/profil">{t('Im Profil ändern')}</a></section>

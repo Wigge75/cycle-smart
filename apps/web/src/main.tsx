@@ -7,7 +7,7 @@ import './stile/seiten.css';
 import './stile/fahrt.css';
 import { App } from './App.tsx';
 import { realDevices } from './app/devices.ts';
-import { demo, inBrowserApp, intervals, ownWorkouts, store } from './app/platform.ts';
+import { demo, inBrowserApp, intervals, ownWorkouts, store, uploads } from './app/platform.ts';
 import { loadProfiles } from './app/profiles.ts';
 import { RideArchive } from './speicher/archive.ts';
 import { log } from './speicher/protocol.ts';
@@ -20,7 +20,7 @@ const root = createRoot(document.getElementById('app')!);
 async function start() {
   log(`App gestartet, Stand ${__APP_VERSION__}`);
   const archive = new RideArchive(store);
-  const [profiles, rides] = await Promise.all([loadProfiles(), archive.load(), realDevices?.load(), intervals?.load()]);
+  const [profiles, rides] = await Promise.all([loadProfiles(), archive.load(), realDevices?.load(), intervals?.load(), uploads?.load()]);
   await ownWorkouts.load(profiles.map((p) => p.id));
   if (rides.unreadable.length) log(`Nicht lesbar: ${rides.unreadable.join(', ')}`);
   // Bittet den Browser, die Daten nicht von selbst zu löschen

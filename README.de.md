@@ -4,7 +4,9 @@
 
 Kostenlose Mac-App für Indoor-Cycling mit einem Smart-Trainer. Sie steuert den Widerstand nach Trainingsplan (ERG-Modus), speichert jede Fahrt auf dem eigenen Mac und erzeugt FIT-Dateien für Uploads auf Trainingsplattformen. Ohne Konto, ohne Abo, ohne Server.
 
-**Stand:** benutzbar, aber noch jung. Es gibt keine fertige App zum Herunterladen, du [baust sie selbst](#selbst-bauen). Ein Hobbyprojekt ohne Support.
+**[Download für den Mac](https://github.com/Wigge75/cycle-smart/releases/latest)** (Apple-Chip, macOS 14 oder neuer), siehe [Installieren](#installieren).
+
+**Stand:** benutzbar, aber noch jung. Ein Hobbyprojekt ohne Support.
 
 ## Was die App kann
 
@@ -12,7 +14,8 @@ Kostenlose Mac-App für Indoor-Cycling mit einem Smart-Trainer. Sie steuert den 
 - **Trainings:** 15 Beispiele sind dabei, eigene lädst du als MRC-Dateien, auch ganze Ordner auf einmal.
 - **Sicher gespeichert:** Jede Sekunde landet sofort auf der Festplatte. Eine unterbrochene Fahrt kannst du fortsetzen, speichern oder verwerfen.
 - **Kalender:** geplante Radtrainings der nächsten zwei Wochen aus intervals.icu, mit deinem eigenen API-Schlüssel.
-- **Garmin Connect:** Fahrt als FIT-Datei sichern und dort von Hand importieren.
+- **Upload:** Fahrten auf Knopfdruck oder automatisch zu intervals.icu, passend zum geplanten Training. Der Upload ist mit dem echten intervals.icu geprüft, die Zuordnung zum geplanten Training bisher nur mit einem nachgebauten.
+- **Andere Plattformen:** Fahrt als FIT-Datei sichern und etwa bei Garmin Connect oder Strava von Hand importieren. intervals.icu gibt Fahrten nicht dorthin weiter.
 - **Profile:** mehrere Personen auf einem Mac, jede mit eigener FTP, eigenen Zonen und eigenem Brustgurt.
 - **Export und Import:** alle Profile, Trainings und Fahrten in einer Datei, als Sicherung oder für einen anderen Mac.
 - **Deutsch und Englisch:** nach der Sprache deines Macs, umstellbar im Profil.
@@ -29,9 +32,20 @@ Getestet mit einem Wahoo KICKR CORE 2 und einem Brustgurt Garmin HRM-Dual, bishe
 
 Bisher nur mit simulierten Geräten geprüft: eine Fahrt fortsetzen, nachdem die App beendet wurde oder abgestürzt ist. Andere Trainer mit dem Bluetooth-Standard FTMS könnten funktionieren, sind aber nicht geprüft.
 
+## Installieren
+
+Nötig sind ein Mac mit Apple-Chip (M1 oder neuer) und macOS 14 oder neuer.
+
+1. Lade die `.dmg`-Datei aus dem [neuesten Release](https://github.com/Wigge75/cycle-smart/releases/latest) und öffne sie.
+2. Zieh „Cycle Smart“ auf „Programme“ und öffne die App dort. macOS blockiert sie beim ersten Mal, klick auf „Fertig“.
+3. Öffne die Systemeinstellungen, „Datenschutz & Sicherheit“, scroll zu „Sicherheit“ und klick auf „Dennoch öffnen“.
+4. Leg ein Profil an, such unter „Geräte“ deinen Trainer und erlaube Bluetooth. Schließ dabei andere Apps wie Zwift oder Wahoo.
+
+macOS warnt, weil Apple nur Apps von Entwicklern mit bezahltem Konto prüft und dieses Projekt keines hat. Für ein Update beendest du die App und ersetzt sie durch die neue Version. Deine Daten bleiben erhalten, eventuell musst du die App noch einmal erlauben.
+
 ## Selbst bauen
 
-Nötig sind ein Mac mit Apple-Chip, macOS 14 oder neuer, Xcode und Node.js ab Version 24. Einmalig die Bausteine laden:
+Zusätzlich nötig sind Xcode und Node.js ab Version 24. Einmalig die Bausteine laden:
 
 ```bash
 npm install
@@ -43,17 +57,11 @@ App bauen und in „Programme“ legen, auch bei jedem Update. Die App muss daf�
 npm run mac-app-installieren
 ```
 
-Danach Profil anlegen, unter „Geräte“ den Trainer suchen und Bluetooth erlauben. Andere Apps wie Zwift oder Wahoo dabei schließen.
-
 ## Gut zu wissen
 
 - **Tasten beim Fahren:** Leertaste für Pause und Weiter. Pfeil hoch und runter ändern um 1 % oder 5 W, mit Umschalt um 5 % oder 20 W.
 - **Tempo und Kilometer** sind aus den Watt berechnet: ebene Strecke, dein Gewicht plus 10 kg Rad.
-- **Deine Daten** bleiben auf deinem Mac in `~/Library/Application Support/Cycle Smart`, siehe [Speicherformat](docs/speicherformat.md). Ins Internet geht die App nur, wenn du intervals.icu verbindest, und dann nur dorthin. Der Schlüssel liegt unverschlüsselt in `schluessel.json`, lesbar nur für deinen Mac-Benutzer, und ist nicht im Export.
-
-## Geplant
-
-- Windows, zuerst im Browser
+- **Deine Daten** bleiben auf deinem Mac in `~/Library/Application Support/Cycle Smart`, siehe [Speicherformat](docs/speicherformat.md). Ins Internet geht die App nur, wenn du intervals.icu verbindest, und dann nur dorthin. Fahrten lädt sie nur hoch, wenn du den Knopf drückst oder den automatischen Upload einschaltest. Der Schlüssel liegt unverschlüsselt in `schluessel.json`, lesbar nur für deinen Mac-Benutzer, und ist nicht im Export.
 
 ## Entwickeln
 
@@ -63,6 +71,7 @@ Danach Profil anlegen, unter „Geräte“ den Trainer suchen und Bluetooth erla
 | `npm test` | Tests |
 | `npm run typecheck` | Typprüfung |
 | `npm run mac-app-selbsttest` | Baut die Mac-App und bedient sie mit simulierten Geräten |
+| `npm run mac-app-dmg` | Baut das DMG für einen Release, Version aus der `package.json` |
 
 | Ordner | Inhalt |
 |---|---|

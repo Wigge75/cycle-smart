@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { JOURNAL_VERSION, Ride, summarize, type Journal, type RideSummary, type Workout } from '@cycling/core';
 import { AppContext, finishedRide, navigate, restoreRide, SILENCE_MS, useMedia, usePath, type AppState, type FinishedRide } from './app/context.ts';
 import { clock, connectAll, devices, simulator } from './app/devices.ts';
-import { demo, intervals, keepAwake, ownWorkouts, stopsWhenHidden, store } from './app/platform.ts';
+import { demo, intervals, keepAwake, ownWorkouts, stopsWhenHidden, store, uploads } from './app/platform.ts';
 import { loadProfiles, rememberedProfile, rememberProfile, riderOf, saveProfiles, type Profile } from './app/profiles.ts';
 import { clockText } from './app/format.ts';
 import { errorText, t } from './app/i18n.ts';
@@ -68,7 +68,9 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
     setFinished((all) => [summarize(journal), ...all].sort((x, y) => y.startedAt - x.startedAt));
     setLastRide(finishedRide(journal));
     navigate('zusammenfassung', true);
-  }, []);
+    const { id, rider } = journal.head;
+    if (intervals?.of(rider.id) && profiles.find((p) => p.id === rider.id)?.upload) uploads!.send(id, rider.id).catch((e: unknown) => log(`Hochladen: ${errorText(e)}`));
+  }, [profiles]);
   /** Erst wenn die Fahrt sicher gespeichert ist, verschwindet der Fahrbildschirm. */
   const end = useCallback(async (save: boolean) => {
     if (!active || ending.current) return;
@@ -115,10 +117,10 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
     if (active && page !== 'fahrt') navigate('fahrt');
     else if (!active && (!TITLES[page] || page === 'fahrt' || (page === 'zusammenfassung' && !lastRide))) navigate('start', true);
   }, [active, page, lastRide]);
-  // Kalender: beim Start, sobald das Netz wieder da ist und alle paar Minuten. Nie während einer Fahrt
+  // Kalender und wartende Uploads: beim Start, sobald das Netz wieder da ist und alle paar Minuten. Nie während einer Fahrt
   useEffect(() => {
     if (!intervals || active || !profileId) return;
-    const refresh = () => { intervals!.refresh(profileId).catch((e: unknown) => log(`Kalender: ${errorText(e)}`)); };
+    const refresh = () => { intervals!.refresh(profileId).catch((e: unknown) => log(`Kalender: ${errorText(e)}`)); uploads!.flush().catch((e: unknown) => log(`Hochladen: ${errorText(e)}`)); };
     refresh();
     const timer = setInterval(refresh, CALENDAR_EVERY_MS);
     addEventListener('online', refresh);

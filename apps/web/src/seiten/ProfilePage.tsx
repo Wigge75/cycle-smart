@@ -63,7 +63,7 @@ export function ProfilePage() {
       requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid=true]')?.focus());
       return;
     }
-    updateProfile({ name: name.trim(), ftp: parse(values.ftp), maxHeartRate: parse(values.maxHeartRate), weight: parse(values.weight), maxWatts: parse(values.maxWatts), pulseStarts: custom ? pulseValues : null, upload });
+    updateProfile({ name: name.trim(), ftp: parse(values.ftp), maxHeartRate: parse(values.maxHeartRate), weight: parse(values.weight), maxWatts: parse(values.maxWatts), pulseStarts: custom ? pulseValues : null, ...(demo && { upload }) });
     setReplacing(false); setUnsaved(false);
     setNote(t('Gespeichert'));
   };
@@ -92,8 +92,7 @@ export function ProfilePage() {
               <div className="reihe" style={{ justifyContent: 'space-between' }}><div><p className="feldname">{t('Schlüssel')}</p><p className="soft">{t('Beispiel, ohne echte Verbindung')}</p></div>
                 <button className="knopf" type="button" onClick={() => setReplacing(true)}>{t('Ersetzen')}</button></div>
             )}
-            <label className="schalter"><b>{t('Fahrten zu intervals.icu hochladen')}</b><input type="checkbox" role="switch" aria-describedby="uphilfe" checked={upload} onChange={(e) => { setUpload(e.target.checked); dirty(); }} />
-              <span className="hilfe" id="uphilfe">{t('Lass das aus, wenn intervals.icu deine Fahrten schon von Garmin holt. Sonst sind sie doppelt.')}</span></label>
+            <label className="schalter"><b>{t('Durchgeführte Fahrten zu intervals.icu automatisch hochladen')}</b><input type="checkbox" role="switch" checked={upload} onChange={(e) => { setUpload(e.target.checked); dirty(); }} /></label>
           </section>}
           <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}><legend style={{ padding: 0, fontSize: 20, fontWeight: 500 }}>{t('Darstellung')}</legend>
             <div className="wahl">{THEMES.map(([v, label]) => <label key={v}><input type="radio" name="thema" checked={profile.theme === v} onChange={() => updateProfile({ theme: v })} /><span>{label}</span></label>)}</div></fieldset>
