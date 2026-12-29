@@ -22,13 +22,17 @@ cat > "$C/Info.plist" <<P
 <key>CFBundleIconFile</key><string>App</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>0.1.0</string>
-<key>CFBundleDevelopmentRegion</key><string>de</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>de</string><string>en</string></array>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.healthcare-fitness</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSBluetoothAlwaysUsageDescription</key><string>Verbindet KICKR und Brustgurt für dein Training.</string>
+<key>NSBluetoothAlwaysUsageDescription</key><string>Connects your KICKR and chest strap for your workout.</string>
 </dict></plist>
 P
+mkdir "$C/Resources/de.lproj" "$C/Resources/en.lproj"
+echo 'NSBluetoothAlwaysUsageDescription = "Verbindet KICKR und Brustgurt für dein Training.";' > "$C/Resources/de.lproj/InfoPlist.strings"
+echo 'NSBluetoothAlwaysUsageDescription = "Connects your KICKR and chest strap for your workout.";' > "$C/Resources/en.lproj/InfoPlist.strings"
 # Ohne Apple-Konto signiert. Die feste Anforderung sorgt dafür, dass macOS die Bluetooth-Erlaubnis nach einem Neubau behält.
 codesign --force --sign - --identifier "$ID" -r="designated => identifier \"$ID\"" "$NEW"
 codesign --verify --strict "$NEW"

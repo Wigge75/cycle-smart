@@ -5,6 +5,7 @@ import { clock, connectAll, devices, simulator } from './app/devices.ts';
 import { demo, intervals, keepAwake, ownWorkouts, stopsWhenHidden, store } from './app/platform.ts';
 import { loadProfiles, rememberedProfile, rememberProfile, riderOf, saveProfiles, type Profile } from './app/profiles.ts';
 import { clockText } from './app/format.ts';
+import { errorText, t } from './app/i18n.ts';
 import { PrototypeBar } from './app/PrototypeBar.tsx';
 import { RideController } from './fahrt/controller.ts';
 import { RideScreen } from './fahrt/RideScreen.tsx';
@@ -20,14 +21,13 @@ import type { ArchiveContent, RideArchive } from './speicher/archive.ts';
 import { log, logSince, onLog } from './speicher/protocol.ts';
 import { importAll } from './speicher/transfer.ts';
 
-const TITLES: Record<string, string> = { start: 'Start', bibliothek: 'Bibliothek', fahrten: 'Fahrten', geraete: 'Geräte', profil: 'Profil', zusammenfassung: 'Zusammenfassung', fahrt: 'Fahrt' };
+const TITLES: Record<string, string> = { start: t('Start'), bibliothek: t('Bibliothek'), fahrten: t('Fahrten'), geraete: t('Geräte'), profil: t('Profil'), zusammenfassung: t('Zusammenfassung'), fahrt: t('Fahrt') };
 
 /** Das Protokoll einer Fahrt beginnt mit dem Verbinden kurz davor. */
 const LOG_BEFORE_MS = 15 * 60_000;
 /** So oft holt die App den Kalender neu. */
 const CALENDAR_EVERY_MS = 10 * 60_000;
 const rideId = (at: number) => { const d = new Date(at - new Date(at).getTimezoneOffset() * 60_000); return `${d.toISOString().slice(0, 19).replace('T', '_').replaceAll(':', '-')}_${Math.random().toString(36).slice(2, 5)}`; };
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function App({ archive, start }: { archive: RideArchive; start: { profiles: Profile[]; rides: ArchiveContent } }) {
   const [profiles, setProfiles] = useState(start.profiles);
@@ -124,8 +124,8 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
     addEventListener('online', refresh);
     return () => { clearInterval(timer); removeEventListener('online', refresh); };
   }, [active, profileId]);
-  const title = active ? 'Fahrt' : profile ? TITLES[page] : 'Profil wählen';
-  useEffect(() => { document.title = `${title ?? 'Start'} – Cycle Smart`; scrollTo(0, 0); }, [title]);
+  const title = active ? t('Fahrt') : profile ? TITLES[page] : t('Profil wählen');
+  useEffect(() => { document.title = `${title ?? t('Start')} – Cycle Smart`; scrollTo(0, 0); }, [title]);
 
   const app = useMemo<AppState | null>(() => profile && {
     profile, updateProfile, importData, dark, lastRide, rides: finished.filter((r) => r.riderId === profile.id),

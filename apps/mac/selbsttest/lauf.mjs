@@ -16,12 +16,12 @@ const work = mkdtempSync(join(tmpdir(), 'cycle-smart-selbsttest-')), data = join
 mkdirSync(data); mkdirSync(pictures);
 
 /** Startet die App mit einem Teil. `killAt`: hartes Beenden, sobald dieser Text gemeldet wird. */
-function run(part, killAt, { args = [], values = '', folder = data } = {}) {
+function run(part, killAt, { args = [], values = '', folder = data, language = 'de' } = {}) {
   const script = join(work, `${part}.js`);
-  writeFileSync(script, values + readFileSync(join(here, 'hilfen.js'), 'utf8') + readFileSync(join(here, `${part}.js`), 'utf8'));
+  writeFileSync(script, values + readFileSync(join(here, 'hilfen.js'), 'utf8') + readFileSync(join(here, 'englisch.js'), 'utf8') + readFileSync(join(here, `${part}.js`), 'utf8'));
   return new Promise((done, fail) => {
     console.log(`\n${part}`);
-    const app = spawn(exe, ['--selbsttest', script, '--daten', folder, '--bilder', pictures, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const app = spawn(exe, ['--selbsttest', script, '--daten', folder, '--bilder', pictures, '--sprache', language, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', errors = '';
     let limit; const patience = () => { clearTimeout(limit); limit = setTimeout(() => app.kill('SIGKILL'), 25_000); }; patience(); // so lange ohne Meldung gilt als hängen geblieben
     app.stdout.on('data', (d) => { patience(); out += d; process.stdout.write(d); if (killAt && out.includes(killAt)) app.kill('SIGKILL'); });
@@ -88,5 +88,12 @@ try {
   await run('teil5', null, { folder: fresh, values: `const PACK = '${pack.toString('base64')}';\n` });
   for (const f of rides()) assert.deepEqual(readFileSync(join(fresh, 'fahrten', f)), readFileSync(join(data, 'fahrten', f)), 'Fahrten Byte für Byte gleich');
   assert.deepEqual(readdirSync(join(fresh, 'trainings')).sort(), readdirSync(join(data, 'trainings')).sort());
+
+  // Englisch: alle Seiten und eine Fahrt, daneben ein erster Start ohne Daten
+  const empty = join(work, 'leer'); mkdirSync(empty);
+  const [english] = await Promise.all([run('teil6', null, { folder: fresh, language: 'en', args: ['--intervals', `http://127.0.0.1:${icu.address().port}`] }), run('teil7', null, { folder: empty, language: 'en' })]);
+  const copied = /KOPIERT\n([\s\S]*?)\nENDE/.exec(english)[1];
+  assert.match(copied, /connection lost[\s\S]*connected again after/); assert.doesNotMatch(copied, /[äöüß„]|\b(Fahrt|Gerät|verbunden|getrennt|nicht|keine)\b/i, 'das Protokoll ist ganz englisch');
+  assert.equal(readFileSync(join(fresh, 'sprache.txt'), 'utf8'), 'auto');
   console.log(`\nSelbsttest bestanden. Bilder: ${pictures}`);
 } catch (e) { console.error(`\nSelbsttest FEHLGESCHLAGEN: ${e.message}\nDaten: ${work}`); process.exit(1); }

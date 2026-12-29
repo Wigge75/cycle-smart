@@ -1,3 +1,4 @@
+import { label, t, tr } from '../app/i18n.ts';
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { powerZone, pulseZone, ZONE_NAMES } from '@cycling/core';
 import { useApp } from '../app/context.ts';
@@ -30,27 +31,28 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
   const time = clockText(ride.elapsed), current = ride.current;
   const problem = saveError ?? c.recorder?.problem ?? null, saved = clockText(c.recorder?.savedSeconds ?? 0);
 
-  const name = free ? 'Freies Fahren' : stepName(ride.info[current.index]!);
-  const message = problem ? `Speichern klappt gerade nicht (${problem}). App offen lassen, sie versucht es weiter`
-    : lost && mustPick && kickrList.ended ? (kickrList.ended === 'nothing' ? 'Kein Gerät ausgewählt. Tritt kurz in die Pedale und versuch es noch einmal' : kickrList.ended.error)
-    : lost && mustPick ? 'Verbinde den KICKR, dann geht es an derselben Stelle weiter'
-    : lost ? `Verbindet sich von selbst neu, seit ${clockText(ride.heldFor('lost'))}`
-    : question === 'end' ? `${time} gefahren`
-    : question === 'discard' ? `${time} gehen endgültig verloren`
-    : done ? `${time} gefahren. Beenden oder frei weiterfahren?`
-    : ready ? (stopsWhenHidden && screenLock?.problem ? 'Der Bildschirm kann ausgehen. Stell die automatische Sperre aus' : stopsWhenHidden ? 'Tritt los, dann geht es los. Lass die Seite dabei sichtbar' : 'Tritt los, dann geht es los')
-    : ride.has('user') ? `Pausiert seit ${clockText(ride.heldFor('user'))}`
-    : ride.has('auto') ? 'Automatisch pausiert. Tritt los, dann geht es weiter'
-    : ride.ease ? `${ride.ease.reason === 'lost' ? 'Wieder verbunden' : 'Weiter geht es'}${target < ride.fullTarget ? `. Ziel steigt sanft auf ${ride.fullTarget} W` : ''}`
-    : Math.abs(diff) <= 5 ? 'Im Ziel' : `${Math.abs(diff)} W ${diff < 0 ? 'unter' : 'über'} Ziel`;
+  const name = free ? t('Freies Fahren') : stepName(ride.info[current.index]!);
+  const message = problem ? t('Speichern klappt gerade nicht ({why}). App offen lassen, sie versucht es weiter', { why: tr(problem) })
+    : lost && mustPick && kickrList.ended ? (kickrList.ended === 'nothing' ? t('Kein Gerät ausgewählt. Tritt kurz in die Pedale und versuch es noch einmal') : kickrList.ended.error)
+    : lost && mustPick ? t('Verbinde den KICKR, dann geht es an derselben Stelle weiter')
+    : lost ? t('Verbindet sich von selbst neu, seit {time}', { time: clockText(ride.heldFor('lost')) })
+    : question === 'end' ? t('{time} gefahren', { time })
+    : question === 'discard' ? t('{time} gehen endgültig verloren', { time })
+    : done ? t('{time} gefahren. Beenden oder frei weiterfahren?', { time })
+    : ready ? (stopsWhenHidden && screenLock?.problem ? t('Der Bildschirm kann ausgehen. Stell die automatische Sperre aus') : stopsWhenHidden ? t('Tritt los, dann geht es los. Lass die Seite dabei sichtbar') : t('Tritt los, dann geht es los'))
+    : ride.has('user') ? t('Pausiert seit {time}', { time: clockText(ride.heldFor('user')) })
+    : ride.has('auto') ? t('Automatisch pausiert. Tritt los, dann geht es weiter')
+    : ride.ease ? `${ride.ease.reason === 'lost' ? t('Wieder verbunden') : t('Weiter geht es')}${target < ride.fullTarget ? t('. Ziel steigt sanft auf {watts} W', { watts: ride.fullTarget }) : ''}`
+    : Math.abs(diff) <= 5 ? t('Im Ziel') : t(diff < 0 ? '{n} W unter Ziel' : '{n} W über Ziel', { n: Math.abs(diff) });
 
-  const pulse = <><b>{bpm ?? '–'}</b><small>Puls{pz && <>, <em style={{ color: `var(--z${pz})` }}>Z{pz}</em></>}</small></>;
-  const pulseTop = <><small>Puls{pz && <>, <em style={{ color: `var(--z${pz})` }}>Z{pz}</em></>}</small><b>{bpm ?? '–'}</b></>;
+  const pulse = <><b>{bpm ?? '–'}</b><small>{t('Puls')}{pz && <>, <em style={{ color: `var(--z${pz})` }}>Z{pz}</em></>}</small></>;
+  const pulseTop = <><small>{t('Puls')}{pz && <>, <em style={{ color: `var(--z${pz})` }}>Z{pz}</em></>}</small><b>{bpm ?? '–'}</b></>;
+  const steps = { small: free ? '5 W' : '1 %', big: free ? '20 W' : '5 %' };
   const adjust = (label: string, value: string, caption?: string): ReactNode => (
     <div className="wahl">
-      <StepButton direction={-1} label={label} onStep={(d, big) => c.adjust(d, big)} title={`Tippen ${free ? '5 W' : '1 %'}, Halten ${free ? '20 W' : '5 %'}. Taste: Pfeil runter`} />
+      <StepButton direction={-1} label={label} onStep={(d, big) => c.adjust(d, big)} title={t('Tippen {small}, Halten {big}. Taste: Pfeil runter', steps)} />
       <div><b>{value}</b>{caption && <small>{caption}</small>}</div>
-      <StepButton direction={1} label={label} onStep={(d, big) => c.adjust(d, big)} title={`Tippen ${free ? '5 W' : '1 %'}, Halten ${free ? '20 W' : '5 %'}. Taste: Pfeil hoch`} />
+      <StepButton direction={1} label={label} onStep={(d, big) => c.adjust(d, big)} title={t('Tippen {small}, Halten {big}. Taste: Pfeil hoch', steps)} />
     </div>
   );
   const wide = (label: string, onClick: () => void, main = false) => <button key={label} type="button" className={main ? 'breit voll' : 'breit'} onClick={onClick}>{label}</button>;
@@ -60,31 +62,31 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
       <main className={['seite', free && 'frei', lost && 'sucht', paused && 'ruht', !riding || ride.ease ? 'nurmeldung' : ''].filter(Boolean).join(' ')} style={{ '--zone': `var(--z${zone})` }}>
         <header className="kopf">
           <div className="titel"><h1>{name}</h1><div className="geraete">
-            {c.connected ? <span><i />KICKR</span> : <span className="weg"><i />KICKR getrennt</span>}
-            {belt === 'connected' ? <span><i />Brustgurt</span>
-              : pickBelt ? <button type="button" onClick={beltList.pick}>Brustgurt verbinden</button> : <span>Ohne Brustgurt</span>}
+            {c.connected ? <span><i />KICKR</span> : <span className="weg"><i />{t('KICKR getrennt')}</span>}
+            {belt === 'connected' ? <span><i />{t('Brustgurt')}</span>
+              : pickBelt ? <button type="button" onClick={beltList.pick}>{t('Brustgurt verbinden')}</button> : <span>{t('Ohne Brustgurt')}</span>}
           </div></div>
-          <button className="rund" type="button" aria-label={dark ? 'Helle Ansicht' : 'Dunkle Ansicht'} onClick={() => updateProfile({ theme: dark ? 'hell' : 'dunkel' })}>
+          <button className="rund" type="button" aria-label={dark ? t('Helle Ansicht') : t('Dunkle Ansicht')} onClick={() => updateProfile({ theme: dark ? 'hell' : 'dunkel' })}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.5" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" /></svg>
           </button>
         </header>
 
         <section className="haupt">
-          {lost ? <p className="wort lang">KICKR<br />getrennt</p>
-            : question === 'end' ? <p className="wort lang">Fahrt<br />beenden?</p>
-            : question === 'discard' ? <p className="wort lang eng">Fahrt<br />verwerfen?</p>
-            : done ? <p className="wort lang">Training<br />geschafft</p>
-            : ready ? <p className="wort">Bereit</p>
-            : paused ? <p className="wort">Pause</p>
+          {lost ? <p className="wort lang">{t('KICKR\ngetrennt')}</p>
+            : question === 'end' ? <p className="wort lang">{t('Fahrt\nbeenden?')}</p>
+            : question === 'discard' ? <p className="wort lang eng">{t('Fahrt\nverwerfen?')}</p>
+            : done ? <p className="wort lang">{t('Training\ngeschafft')}</p>
+            : ready ? <p className="wort">{t('Bereit')}</p>
+            : paused ? <p className="wort">{t('Pause')}</p>
             : <p className="watt"><b>{watts ?? '–'}</b><span>W</span></p>}
           <div className="neben">
             {free ? <>
-              <div><small>Gefahren</small><b>{time}</b></div>
-              <div className="mac"><small>Zielwatt</small>{riding ? adjust('Zielwatt', String(ride.freeWatts)) : <b>{ride.freeWatts}</b>}</div>
+              <div><small>{t('Gefahren')}</small><b>{time}</b></div>
+              <div className="mac"><small>{t('Zielwatt')}</small>{riding ? adjust(t('Zielwatt'), String(ride.freeWatts)) : <b>{ride.freeWatts}</b>}</div>
               {!lost && <div className="handy">{pulseTop}</div>}
             </> : <>
-              <div><small>Ziel</small><b>{target}</b></div>
-              <div><small>Noch</small><b>{clockText(Math.ceil(current.start + current.step.seconds - ride.elapsed - 1e-6))}</b></div>
+              <div><small>{t('Ziel')}</small><b>{target}</b></div>
+              <div><small>{t('Noch')}</small><b>{clockText(Math.ceil(current.start + current.step.seconds - ride.elapsed - 1e-6))}</b></div>
               {!lost && <div className="handy">{pulseTop}</div>}
             </>}
           </div>
@@ -93,7 +95,7 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
         <section className="linie">
           <div className="pendel"><div className="punkt" style={riding ? { left: `${Math.max(2, Math.min(98, 50 + diff * 1.1))}%` } : undefined} /></div>
           <div className="zeile">
-            <div>{riding && !ride.ease && `Z${zone} ${ZONE_NAMES[zone]}`}</div>
+            <div>{riding && !ride.ease && `Z${zone} ${label(ZONE_NAMES[zone])}`}</div>
             <div className="meldung" role="status">{message}</div>
             <div>{riding && !ride.ease && !free && nextText(c)}</div>
           </div>
@@ -101,35 +103,35 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
 
         <section className="fuss">
           {lost ? (
-            <div className="hilfe"><p className="sicher"><Icon name="haken" stroke={3} /><span>Bis {saved} ist alles gespeichert</span></p>
-              <ul>{mustPick ? <><li>Tritt kurz in die Pedale, damit der KICKR aufwacht.</li><li>{realDevices!.lastName('trainer') ? `Wähle in der Liste „${realDevices!.lastName('trainer')}“.` : 'Wähle ihn in der Liste.'}</li></> : <><li>Tritt locker weiter, dein Training wartet.</li><li>Dauert es länger? Prüfe das Netzkabel.</li></>}<li>Schließe andere KICKR-Apps, etwa Zwift.</li></ul></div>
+            <div className="hilfe"><p className="sicher"><Icon name="haken" stroke={3} /><span>{t('Bis {time} ist alles gespeichert', { time: saved })}</span></p>
+              <ul>{mustPick ? <><li>{t('Tritt kurz in die Pedale, damit der KICKR aufwacht.')}</li><li>{realDevices!.lastName('trainer') ? t('Wähle in der Liste „{name}“.', { name: realDevices!.lastName('trainer')! }) : t('Wähle ihn in der Liste.')}</li></> : <><li>{t('Tritt locker weiter, dein Training wartet.')}</li><li>{t('Dauert es länger? Prüfe das Netzkabel.')}</li></>}<li>{t('Schließe andere KICKR-Apps, etwa Zwift.')}</li></ul></div>
           ) : (
             <div className="werte">
               <div className="mac">{pulse}</div>
-              {riding && <div><b>{ride.currentCadence ?? '–'}</b><small>Tritte/min</small></div>}
-              {free && <div className="mac"><b>{totals.power === null ? '–' : Math.round(totals.power)}</b><small>Ø Watt</small></div>}
+              {riding && <div><b>{ride.currentCadence ?? '–'}</b><small>{t('Tritte/min')}</small></div>}
+              {free && <div className="mac"><b>{totals.power === null ? '–' : Math.round(totals.power)}</b><small>{t('Ø Watt')}</small></div>}
               <div><b>{km(totals.meters)}</b><small>km</small></div>
               <div><b>{speed === null ? '–' : kmh(speed)}</b><small>km/h</small></div>
               <div><b>{Math.round(totals.kcal)}</b><small>kcal</small></div>
             </div>
           )}
           <div className="steuer">
-            {lost ? <>{wide('Beenden', () => c.ask('end'))}{mustPick ? wide('KICKR verbinden', kickrList.pick, true) : <>{chooser && ride.heldFor('lost') > PICK_AFTER_S && wide('Neu auswählen', kickrList.pick)}{wide('Jetzt verbinden', () => c.reconnect(), true)}</>}</>
-              : question === 'end' ? <>{wide('Verwerfen', () => c.ask('discard'))}{wide('Zurück', () => c.ask(null))}{wide('Speichern', onSave, true)}</>
-              : question === 'discard' ? <>{wide('Zurück', () => c.ask('end'))}{wide('Verwerfen', onDiscard, true)}</>
-              : done ? <>{wide('Weiterfahren', () => c.continueFree())}{wide('Beenden', onSave, true)}</>
-              : ready ? wide('Zurück zum Start', onDiscard)
-              : paused ? <>{wide('Beenden', () => c.ask('end'))}{wide('Weiter', () => c.togglePause(), true)}</>
-              : <>{free ? <div className="handy">{adjust('Zielwatt', String(ride.freeWatts), 'Zielwatt')}</div> : adjust('Intensität', `${Math.round(ride.intensity * 100)} %`, 'Intensität')}
-                <button type="button" className="rund halt" aria-label="Pause" aria-keyshortcuts="Space" title="Taste: Leertaste" onClick={() => c.togglePause()}><Icon name="pause" stroke={3} /></button></>}
+            {lost ? <>{wide(t('Beenden'), () => c.ask('end'))}{mustPick ? wide(t('KICKR verbinden'), kickrList.pick, true) : <>{chooser && ride.heldFor('lost') > PICK_AFTER_S && wide(t('Neu auswählen'), kickrList.pick)}{wide(t('Jetzt verbinden'), () => c.reconnect(), true)}</>}</>
+              : question === 'end' ? <>{wide(t('Verwerfen'), () => c.ask('discard'))}{wide(t('Zurück'), () => c.ask(null))}{wide(t('Speichern'), onSave, true)}</>
+              : question === 'discard' ? <>{wide(t('Zurück'), () => c.ask('end'))}{wide(t('Verwerfen'), onDiscard, true)}</>
+              : done ? <>{wide(t('Weiterfahren'), () => c.continueFree())}{wide(t('Beenden'), onSave, true)}</>
+              : ready ? wide(t('Zurück zum Start'), onDiscard)
+              : paused ? <>{wide(t('Beenden'), () => c.ask('end'))}{wide(t('Weiter'), () => c.togglePause(), true)}</>
+              : <>{free ? <div className="handy">{adjust(t('Zielwatt'), String(ride.freeWatts), t('Zielwatt'))}</div> : adjust(t('Intensität'), `${Math.round(ride.intensity * 100)} %`, t('Intensität'))}
+                <button type="button" className="rund halt" aria-label={t('Pause')} aria-keyshortcuts="Space" title={t('Taste: Leertaste')} onClick={() => c.togglePause()}><Icon name="pause" stroke={3} /></button></>}
           </div>
         </section>
 
         <section className="profil">
-          <div className="pkopf"><div>{!ride.workout ? 'Verlauf' : free ? 'Training geschafft, frei weiter' : `${time} gefahren, noch ${clockText(Math.ceil(ride.planned! - ride.elapsed - 1e-6))}`}</div>
+          <div className="pkopf"><div>{!ride.workout ? t('Verlauf') : free ? t('Training geschafft, frei weiter') : t('{time} gefahren, noch {left}', { time, left: clockText(Math.ceil(ride.planned! - ride.elapsed - 1e-6)) })}</div>
             <div className="legende">
-              <span><svg viewBox="0 0 26 4"><path d="M0 2h26" stroke="var(--text)" strokeWidth="2.5" /></svg>Watt</span>
-              <span><svg viewBox="0 0 26 4"><path d="M0 2h26" stroke="var(--neben)" strokeWidth="2.5" strokeDasharray="6 4" /></svg>Puls</span>
+              <span><svg viewBox="0 0 26 4"><path d="M0 2h26" stroke="var(--text)" strokeWidth="2.5" /></svg>{t('Watt')}</span>
+              <span><svg viewBox="0 0 26 4"><path d="M0 2h26" stroke="var(--neben)" strokeWidth="2.5" strokeDasharray="6 4" /></svg>{t('Puls')}</span>
             </div></div>
           <div className="bild"><RideChart steps={ride.steps} points={ride.points} ftp={ride.ftp} maxWatts={ride.maxWatts} now={ride.elapsed} width={chartSeconds(ride)} /></div>
         </section>
@@ -146,17 +148,17 @@ function chartSeconds({ planned, free, elapsed }: RideController['ride']) {
 }
 
 function stepName({ kind, interval, intervals }: RideController['ride']['info'][number]) {
-  if (kind === 'warmup') return 'Einfahren';
-  if (kind === 'cooldown') return 'Ausfahren';
-  if (kind === 'recovery') return 'Erholung';
-  return intervals > 1 ? `Intervall ${interval} von ${intervals}` : 'Hauptteil';
+  if (kind === 'warmup') return t('Einfahren');
+  if (kind === 'cooldown') return t('Ausfahren');
+  if (kind === 'recovery') return t('Erholung');
+  return intervals > 1 ? t('Intervall {n} von {all}', { n: interval, all: intervals }) : t('Hauptteil');
 }
 
 function nextText({ ride }: RideController) {
   const next = ride.steps[ride.current.index + 1];
-  if (!next) return 'Danach geschafft';
+  if (!next) return t('Danach geschafft');
   const from = ride.wattsFor(next.from), to = ride.wattsFor(next.to);
-  return `Danach ${clockText(next.seconds)} mit ${from === to ? from : `${from} bis ${to}`} W`;
+  return t('Danach {time} mit {watts} W', { time: clockText(next.seconds), watts: from === to ? from : t('{from} bis {to}', { from, to }) });
 }
 
 /** Nach Maus oder Finger verliert der Knopf den Fokus, sonst würde die Leertaste ihn noch einmal drücken. */

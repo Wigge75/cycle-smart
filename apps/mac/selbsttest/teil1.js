@@ -1,6 +1,6 @@
 // Erster Start bis zum harten Beenden mitten in der Fahrt
 await sees('Wer bist du?'); picture('1-profil');
-await click('Profil anlegen'); check(page().includes('Bitte 50 bis 600 Watt'), 'leeres Profil wird abgelehnt');
+await click('Profil anlegen'); check(page().includes('Bitte 50 bis 600 W'), 'leeres Profil wird abgelehnt');
 for (const [id, v] of Object.entries({ name: 'Test', ftp: '200', maxHeartRate: '185', weight: '75', maxWatts: '220' })) type(document.getElementById(id), v);
 await click('Profil anlegen'); await sees('Hallo Test'); picture('2-start');
 check(!document.querySelector('.leiste'), 'keine Demo-Leiste mit echten Geräten');

@@ -52,6 +52,8 @@ export interface Journal {
 
 export class NewerVersionError extends Error {}
 
+/** Name einer Fahrt ohne Training, so gespeichert. Die Oberfläche übersetzt ihn. */
+export const FREE_RIDE = 'Freies Fahren';
 export const writeLine = (line: JournalLine) => `${JSON.stringify(line, (_, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v))}\n`;
 
 /** Liest eine Fahrt. Unlesbare Zeilen, etwa nach einem Absturz, werden übersprungen. `null` ohne brauchbaren Kopf. */
@@ -103,7 +105,7 @@ const mean = (values: (number | null)[]) => {
 };
 export function summarize({ head, points, endedAt }: Journal): RideSummary {
   return {
-    version: JOURNAL_VERSION, id: head.id, riderId: head.rider.id, name: head.workout?.name ?? 'Freies Fahren',
+    version: JOURNAL_VERSION, id: head.id, riderId: head.rider.id, name: head.workout?.name ?? FREE_RIDE,
     startedAt: head.startedAt, endedAt: endedAt ?? points.at(-1)?.at ?? head.startedAt, seconds: points.length,
     meters: points.reduce((a, p) => a + p.powerSpeed, 0),
     kcal: kcalFromJoules(points.reduce((a, p) => a + (p.power ?? 0), 0)), power: mean(points.map((p) => p.power)), heartRate: mean(points.map((p) => p.heartRate)),

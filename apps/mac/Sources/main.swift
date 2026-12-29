@@ -3,13 +3,27 @@ import WebKit
 
 // Zeigt die gebaute Oberfläche aus dem Programmpaket und gibt ihr Bluetooth, Dateien und wachen Bildschirm.
 // Das echte intervals.icu erreicht der Selbsttest nie.
-// Selbsttest: --selbsttest <skript.js> --daten <ordner> [--intervals <adresse>], mit simulierten Geräten und eigenem Datenordner.
+// Selbsttest: --selbsttest <skript.js> --daten <ordner> [--intervals <adresse>] [--sprache de|en], mit simulierten Geräten und eigenem Datenordner.
 func argument(_ name: String) -> String? {
     guard let i = CommandLine.arguments.firstIndex(of: name), i + 1 < CommandLine.arguments.count else { return nil }
     return CommandLine.arguments[i + 1]
 }
 let testScript = argument("--selbsttest")
 let appName = "Cycle Smart"
+
+/// Sprache der App: gewählt im Profil und in sprache.txt gemerkt, sonst Deutsch auf deutschen Macs und Englisch auf allen anderen.
+enum Language {
+    private(set) static var choice = "auto", german = true
+    private static func file(_ root: URL) -> URL { root.appendingPathComponent("sprache.txt") }
+    static func load(_ root: URL) {
+        let saved = (try? String(contentsOf: file(root), encoding: .utf8)) ?? ""
+        choice = ["de", "en"].contains(saved) ? saved : "auto"
+        german = (choice == "auto" ? argument("--sprache") ?? Locale.preferredLanguages.first ?? "en" : choice).hasPrefix("de")
+    }
+    static func save(_ new: String, _ root: URL) throws { try Data(new.utf8).write(to: file(root), options: .atomic); load(root) }
+}
+/// Texte des Swift-Teils in beiden Sprachen. Fehlermeldungen an die Oberfläche bleiben deutsch, die übersetzt sie selbst (en.ts).
+func text(_ german: String, _ english: String) -> String { Language.german ? german : english }
 
 final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKURLSchemeHandler, WKNavigationDelegate, WKUIDelegate {
     private let files: Files
@@ -26,7 +40,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
 
     func applicationDidFinishLaunching(_ n: Notification) {
         guard files.claim() else {
-            let a = NSAlert(); a.messageText = "\(appName) läuft schon"; a.informativeText = "Es kann nur ein Fenster den KICKR steuern."
+            let a = NSAlert(); a.messageText = text("\(appName) läuft schon", "\(appName) is already running"); a.informativeText = text("Es kann nur ein Fenster den KICKR steuern.", "Only one window can control the KICKR.")
             a.runModal(); exit(0)
         }
         let conf = WKWebViewConfiguration()
@@ -76,6 +90,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         case "copy":
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(a["text"] as? String ?? "", forType: .string); reply(true, nil)
+        case "language":
+            do { try Language.save(a["choice"] as? String ?? "", files.root); buildMenu(); reply(true, nil) } catch { reply(nil, error.localizedDescription) }
         case "export": export(a["name"] as? String ?? "", Data(base64Encoded: a["data"] as? String ?? ""), reply)
         case "intervals": intervals.call(a, reply)
         case _ where op.hasPrefix("file"): files.call(op, a, reply)
@@ -98,7 +114,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     }
     private func awake(_ on: Bool) {
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
-        activity = on ? ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleDisplaySleepDisabled, .latencyCritical], reason: "Training läuft") : nil
+        activity = on ? ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleDisplaySleepDisabled, .latencyCritical], reason: text("Training läuft", "Workout running")) : nil
     }
 
     // MARK: Seite aus dem Programmpaket
@@ -106,8 +122,12 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     func webView(_ w: WKWebView, start task: WKURLSchemeTask) {
         let types = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8", "svg": "image/svg+xml", "woff2": "font/woff2", "woff": "font/woff"]
         let file = site.appendingPathComponent(task.request.url!.path).standardizedFileURL
-        guard file.path.hasPrefix(site.path + "/"), let type = types[file.pathExtension], let data = try? Data(contentsOf: file) else {
+        guard file.path.hasPrefix(site.path + "/"), let type = types[file.pathExtension], var data = try? Data(contentsOf: file) else {
             return task.didFailWithError(URLError(.fileDoesNotExist))
+        }
+        // Die Oberfläche braucht die Sprache schon beim Laden (i18n.ts)
+        if file.lastPathComponent == "index.html" {
+            data = Data(String(decoding: data, as: UTF8.self).replacingOccurrences(of: "<html lang=\"de\">", with: "<html lang=\"\(Language.german ? "de" : "en")\" data-sprache=\"\(Language.choice)\">").utf8)
         }
         task.didReceive(HTTPURLResponse(url: task.request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": type, "Cache-Control": "no-store"])!)
         task.didReceive(data); task.didFinish()
@@ -137,8 +157,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         panel.allowsMultipleSelection = p.allowsMultipleSelection
         panel.canChooseDirectories = p.allowsDirectories
         panel.canChooseFiles = !p.allowsDirectories
-        panel.message = p.allowsDirectories ? "Ordner mit MRC-Dateien auswählen. Unterordner werden zu Schlagworten." : !p.allowsMultipleSelection ? "Exportdatei von Cycle Smart auswählen, sie endet auf .json.gz." : "MRC-Dateien auswählen. Mehrere auf einmal mit Umschalt oder Cmd + A."
-        panel.prompt = "Laden"
+        panel.message = p.allowsDirectories ? text("Ordner mit MRC-Dateien auswählen. Unterordner werden zu Schlagworten.", "Choose a folder with MRC files. Subfolders become tags.") : !p.allowsMultipleSelection ? text("Exportdatei von Cycle Smart auswählen, sie endet auf .json.gz.", "Choose a Cycle Smart export file, it ends in .json.gz.") : text("MRC-Dateien auswählen. Mehrere auf einmal mit Umschalt oder Cmd + A.", "Choose MRC files. Select several with Shift or Cmd + A.")
+        panel.prompt = text("Laden", "Load")
         panel.beginSheetModal(for: window) { r in done(r == .OK ? panel.urls : nil) }
     }
 
@@ -187,9 +207,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
             for (t, action, key) in items { sub.addItem(withTitle: t, action: action, keyEquivalent: key) }
             item.submenu = sub; main.addItem(item)
         }
-        menu(appName, [("\(appName) ausblenden", #selector(NSApplication.hide(_:)), "h"), ("\(appName) beenden", #selector(NSApplication.terminate(_:)), "q")])
-        menu("Bearbeiten", [("Ausschneiden", #selector(NSText.cut(_:)), "x"), ("Kopieren", #selector(NSText.copy(_:)), "c"), ("Einsetzen", #selector(NSText.paste(_:)), "v"), ("Alles auswählen", #selector(NSText.selectAll(_:)), "a")])
-        menu("Fenster", [("Im Dock ablegen", #selector(NSWindow.performMiniaturize(_:)), "m"), ("Vollbild", #selector(NSWindow.toggleFullScreen(_:)), "f"), ("Schließen", #selector(NSWindow.performClose(_:)), "w")])
+        menu(appName, [(text("\(appName) ausblenden", "Hide \(appName)"), #selector(NSApplication.hide(_:)), "h"), (text("\(appName) beenden", "Quit \(appName)"), #selector(NSApplication.terminate(_:)), "q")])
+        menu(text("Bearbeiten", "Edit"), [(text("Ausschneiden", "Cut"), #selector(NSText.cut(_:)), "x"), (text("Kopieren", "Copy"), #selector(NSText.copy(_:)), "c"), (text("Einsetzen", "Paste"), #selector(NSText.paste(_:)), "v"), (text("Alles auswählen", "Select All"), #selector(NSText.selectAll(_:)), "a")])
+        menu(text("Fenster", "Window"), [(text("Im Dock ablegen", "Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m"), (text("Vollbild", "Full Screen"), #selector(NSWindow.toggleFullScreen(_:)), "f"), (text("Schließen", "Close"), #selector(NSWindow.performClose(_:)), "w")])
         main.item(at: 2)?.submenu?.item(at: 1)?.keyEquivalentModifierMask = [.command, .control]
         NSApp.mainMenu = main
     }
@@ -201,11 +221,13 @@ let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .u
 if testScript != nil, argument("--daten") == nil { print("Der Selbsttest braucht --daten <ordner>"); exit(2) }
 var delegate: App! // global, weil NSApplication den Delegate nicht festhält
 do {
-    delegate = try App(root: testScript == nil ? support : URL(fileURLWithPath: argument("--daten")!))
+    let root = testScript == nil ? support : URL(fileURLWithPath: argument("--daten")!)
+    Language.load(root)
+    delegate = try App(root: root)
     app.delegate = delegate
     delegate.buildMenu()
     app.run()
 } catch {
-    let a = NSAlert(); a.messageText = "\(appName) kann keine Daten speichern"; a.informativeText = "\(error.localizedDescription)\n\(support.path)"
+    let a = NSAlert(); a.messageText = text("\(appName) kann keine Daten speichern", "\(appName) cannot save data"); a.informativeText = "\(error.localizedDescription)\n\(support.path)"
     a.runModal(); exit(1)
 }

@@ -1,3 +1,4 @@
+import { errorText, t } from './app/i18n.ts';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/hanken-grotesk/wght.css';
@@ -28,7 +29,7 @@ async function start() {
 }
 start().catch((e: unknown) => root.render(
   <div className="app"><div className="seite"><main style={{ justifyContent: 'center' }}><div className="leer">
-    <h1 className="titel">Die App kann ihre Daten nicht lesen</h1><p>{e instanceof Error ? e.message : String(e)}</p>
-    <p>Es wurde nichts gelöscht. Beende die App und starte sie noch einmal.</p>
+    <h1 className="titel">{t('Die App kann ihre Daten nicht lesen')}</h1><p>{errorText(e)}</p>
+    <p>{t('Es wurde nichts gelöscht. Beende die App und starte sie noch einmal.')}</p>
   </div></main></div></div>,
 ));

@@ -1,6 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
-import { Ride, summarize, type Journal, type RidePoint, type RideStep, type RideSummary, type RideTotals, type Workout } from '@cycling/core';
+import { FREE_RIDE, Ride, summarize, type Journal, type RidePoint, type RideStep, type RideSummary, type RideTotals, type Workout } from '@cycling/core';
 import type { ImportResult } from '../speicher/transfer.ts';
+import { t } from './i18n.ts';
 import type { Profile } from './profiles.ts';
 
 /** Eine gespeicherte Fahrt mit allen Werten, Grundlage der Zusammenfassung. */
@@ -20,8 +21,10 @@ export interface FinishedRide {
 export function finishedRide(journal: Journal): FinishedRide {
   const { head, points } = journal, { ftp, maxWatts } = head.rider;
   const ride = restoreRide(journal, maxWatts, Date.now());
-  return { journal, summary: summarize(journal), name: head.workout?.name ?? 'Freies Fahren', date: new Date(head.startedAt), ftp, maxWatts, workout: head.workout, steps: ride.steps, points, totals: ride.totals };
+  return { journal, summary: summarize(journal), name: rideName(head.workout?.name), date: new Date(head.startedAt), ftp, maxWatts, workout: head.workout, steps: ride.steps, points, totals: ride.totals };
 }
+/** Ohne Training heißt die Fahrt in jeder Sprache anders, gespeichert ist der deutsche Name. */
+export const rideName = (name = FREE_RIDE) => (name === FREE_RIDE ? t('Freies Fahren') : name);
 export const SILENCE_MS = 5000;
 export const restoreRide = ({ head, points, state }: Journal, maxWatts: number, now: number, silenceMs?: number) =>
   Ride.restore({ workout: head.workout, ftp: head.rider.ftp, maxWatts, riderKg: head.rider.weight, silenceMs }, { startedAt: head.startedAt, points, state }, now);

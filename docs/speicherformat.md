@@ -11,6 +11,7 @@ Alles liegt in `~/Library/Application Support/Cycle Smart`, außerhalb der App. 
 | `trainings/<id>.json` | Geladene MRC-Datei im Original, dazu eigener Titel, Schlagworte, Uhrzeit der letzten Änderung und die Profile, denen es gehört |
 | `kalender.json` | Letzter Stand der geplanten Trainings aus intervals.icu. Lässt sich jederzeit neu holen |
 | `schluessel.json` | Schlüssel für intervals.icu je Profil, unverschlüsselt, Rechte 600 |
+| `sprache.txt` | Gewählte Sprache: `auto`, `de` oder `en`. Fehlt sie, gilt `auto` |
 | `profile.json`, `geraete.json` | Profile und bekannte Geräte |
 
 ## Zeilen einer Fahrt

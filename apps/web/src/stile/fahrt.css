@@ -36,7 +36,7 @@
   .watt{display:flex;align-items:baseline;gap:18px;color:var(--zone)}
   .watt b{font-size:var(--zahl-1);line-height:.8;font-weight:300;letter-spacing:-.055em}
   .watt span{font-size:min(3.2vw,5*var(--vh),48px)}
-  .wort{font-weight:300;font-size:min(20vw,34*var(--vh),320px);line-height:.86;letter-spacing:-.055em}
+  .wort{white-space:pre-line;font-weight:300;font-size:min(20vw,34*var(--vh),320px);line-height:.86;letter-spacing:-.055em}
   .wort.lang{font-size:min(11vw,17*var(--vh),160px);line-height:.95;letter-spacing:-.045em}
   .neben{display:flex;flex-direction:column;gap:min(20px,2.4*var(--vh));text-align:right;flex:none}
   .neben b{display:block;font-size:var(--zahl-2);line-height:1;font-weight:400;letter-spacing:-.03em;white-space:nowrap}

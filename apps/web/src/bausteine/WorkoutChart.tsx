@@ -1,4 +1,5 @@
 // Workout-Profil: Flächen sind Zielwatt in Zonenfarbe, darüber laufen Watt (durchgezogen) und Puls (gestrichelt).
+import { t } from '../app/i18n.ts';
 import { powerZone, workoutPeak, workoutSeconds, type RidePoint, type RideStep, type Step } from '@cycling/core';
 
 const line = (points: readonly RidePoint[], x: (t: number) => string, y: (p: RidePoint) => string | null) => {
@@ -23,7 +24,7 @@ export function PlanChart({ steps, ftp, height, mini }: { steps: readonly Step[]
   return (
     <svg
       className={mini ? 'profil mini' : 'profil'} style={mini ? undefined : { height }} viewBox="0 0 1000 100" preserveAspectRatio="none"
-      {...(mini ? { 'aria-hidden': true } : { role: 'img', 'aria-label': `Workout-Profil: ${Math.round(total / 60)} Minuten, höchstens ${Math.round(peak * ftp)} Watt` })}
+      {...(mini ? { 'aria-hidden': true } : { role: 'img', 'aria-label': t('Workout-Profil: {minutes} Minuten, höchstens {watts} Watt', { minutes: Math.round(total / 60), watts: Math.round(peak * ftp) }) })}
     >
       {steps.map((s, i) => {
         const a = (x(end) + gap).toFixed(2), b = (x((end += s.seconds)) - gap).toFixed(2);
@@ -44,7 +45,7 @@ export function RideChart({ steps, points, ftp, maxWatts, now, width, height }: 
   const ridden = now ?? points.length;
   let end = 0;
   return (
-    <svg className="profil" style={{ height }} viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Verlauf der Fahrt mit Watt und Puls">
+    <svg className="profil" style={{ height }} viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label={t('Verlauf der Fahrt mit Watt und Puls')}>
       <path d="M0 100H1000" stroke="var(--neben)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
       {steps.map((s, i) => {
         const start = end; end += s.seconds;

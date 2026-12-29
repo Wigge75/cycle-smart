@@ -6,6 +6,7 @@ import { Intervals, webIntervals, type IntervalsCall } from '../speicher/interva
 import { WorkoutStore } from '../speicher/workouts.ts';
 import { MemoryStore, NativeStore, type FileStore } from '../speicher/store.ts';
 import { browserDevice, WebStore } from '../speicher/web.ts';
+import { label, rememberLanguage, type LanguageChoice } from './i18n.ts';
 import { ScreenLock, type WakeLockSource } from './awake.ts';
 
 interface MessageHandler { postMessage(message: unknown): Promise<unknown> }
@@ -40,8 +41,10 @@ export const ownWorkouts = new WorkoutStore(store);
 export const intervals = demo ? null : new Intervals(store, bridge ? (path, key) => bridge.call('intervals', { path, key }) as ReturnType<IntervalsCall> : webIntervals);
 /** Für Texte wie „auf diesem iPad“. */
 const browser = typeof navigator === 'undefined' ? 'Browser' : browserDevice(navigator.userAgent, navigator.maxTouchPoints);
-export const thisDevice = inMacApp ? 'Mac' : browser === 'Browser' ? 'Gerät' : browser;
+export const thisDevice = label(inMacApp ? 'Mac' : browser === 'Browser' ? 'Gerät' : browser);
 
+/** Lädt die Seite neu, dann gilt die Sprache überall, am Mac auch in Menü und Fenstern. */
+export async function switchLanguage(choice: LanguageChoice) { if (bridge) await bridge.call('language', { choice }); else rememberLanguage(choice); location.reload(); }
 export function switchDemo(on: boolean) { location.href = on ? '?demo#/start' : 'index.html#/start'; }
 /** Im Browser kann die ganze Seite stillstehen, sobald sie nicht zu sehen ist. Die Mac-App läuft im Hintergrund weiter. */
 export const stopsWhenHidden = inBrowserApp && !demo;

@@ -1,3 +1,4 @@
+import { t } from '../app/i18n.ts';
 import { useEffect, useRef } from 'react';
 import { Icon } from './Icon.tsx';
 
@@ -9,7 +10,7 @@ export function StepButton({ direction, label, onStep, title }: { direction: 1 |
   useEffect(() => stop, []);
   return (
     <button
-      type="button" className="rund" aria-label={`${label} ${direction > 0 ? 'erhöhen' : 'senken'}`} title={title}
+      type="button" className="rund" aria-label={t(direction > 0 ? '{label} erhöhen' : '{label} senken', { label })} title={title}
       onPointerDown={(e) => {
         stop(); held.current = false;
         if (e.button === 0) timer.current = window.setInterval(() => { held.current = true; step.current(direction, true); }, 500);

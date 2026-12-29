@@ -1,67 +1,71 @@
 # Cycle Smart
 
-Kostenlose Mac-App für Indoor-Cycling mit einem Smart-Trainer. Sie steuert den Widerstand nach Trainingsplan (ERG-Modus), speichert jede Fahrt auf dem eigenen Mac und erzeugt FIT-Dateien für Uploads auf Trainingsplattformen. Ohne Konto, ohne Abo, ohne Server.
+[Deutsch](README.de.md)
 
-**Stand:** in Arbeit, noch keine fertige Version zum Herunterladen. Ein Hobbyprojekt ohne Support.
+Free Mac app for indoor cycling with a smart trainer. It controls the resistance to follow a workout (ERG mode), saves every ride on your own Mac and creates FIT files to upload to training platforms. No account, no subscription, no server.
 
-## Was die App kann
+**Status:** work in progress, there is no finished version to download yet. This is a hobby project without support.
 
-- **Fahren:** nach Trainingsplan oder frei mit gewählter Wattzahl. Die Intensität lässt sich während der Fahrt ändern.
-- **Trainings:** 15 Beispiele sind dabei, eigene lädst du als MRC-Dateien, auch ganze Ordner auf einmal.
-- **Sicher gespeichert:** Jede Sekunde landet sofort auf der Festplatte. Eine unterbrochene Fahrt kannst du fortsetzen, speichern oder verwerfen.
-- **Kalender:** geplante Radtrainings der nächsten zwei Wochen aus intervals.icu, mit deinem eigenen API-Schlüssel.
-- **Garmin Connect:** Fahrt als FIT-Datei sichern und dort von Hand importieren.
-- **Profile:** mehrere Personen auf einem Mac, jede mit eigener FTP, eigenen Zonen und eigenem Brustgurt.
-- **Export und Import:** alle Profile, Trainings und Fahrten in einer Datei, als Sicherung oder für einen anderen Mac.
-- **Demo-Modus:** alles ohne Trainer ausprobieren, unter „Geräte“.
+## What the app can do
 
-## Geräte
+- **Ride:** follow a workout or ride freely at a power you choose. You can change the intensity while riding.
+- **Workouts:** 15 examples are included. Load your own as MRC files, whole folders at once if you like.
+- **Safely saved:** every second goes straight to disk. You can continue, save or discard an interrupted ride.
+- **Calendar:** planned rides for the next two weeks from intervals.icu, using your own API key.
+- **Garmin Connect:** save a ride as a FIT file and import it there by hand.
+- **Profiles:** several people on one Mac, each with their own FTP, zones and chest strap.
+- **Export and import:** all profiles, workouts and rides in one file, as a backup or for another Mac.
+- **English and German:** follows the language of your Mac, can be changed in the profile.
+- **Demo mode:** try everything without a trainer, under “Devices”.
 
-Die Bluetooth-Steuerung wurde mit einem WAHOO Kickr Core 2 und einem Brustgurt Garmin HRM-Dual getestet. Andere Trainer mit dem Bluetooth-Standard FTMS könnten funktionieren, sind aber nicht geprüft. Neuverbinden nach einem Abbruch und Fortsetzen einer Fahrt sind bisher nur mit simulierten Geräten geprüft.
+## Devices
 
-## Selbst bauen
+Bluetooth control was tested with a Wahoo KICKR CORE 2 and a Garmin HRM-Dual chest strap. Other trainers that support the Bluetooth standard FTMS may work but have not been tested. Reconnecting after a dropout and continuing a ride have only been tested with simulated devices so far.
 
-Nötig sind ein Mac mit Apple-Chip, macOS 14 oder neuer, Xcode und Node.js ab Version 24. Einmalig die Bausteine laden:
+## Build it yourself
+
+You need a Mac with Apple silicon, macOS 14 or later, Xcode and Node.js 24 or later. Install the dependencies once:
 
 ```bash
 npm install
 ```
 
-App bauen und in „Programme“ legen, auch bei jedem Update. Die App muss dafür geschlossen sein:
+Build the app and put it in “Applications”, also for every update. The app must be closed:
 
 ```bash
 npm run mac-app-installieren
 ```
 
-Danach Profil anlegen, unter „Geräte“ den Trainer suchen und Bluetooth erlauben. Andere Apps wie Zwift oder Wahoo dabei schließen.
+Then create a profile, search for your trainer under “Devices” and allow Bluetooth. Close other apps such as Zwift or Wahoo first.
 
-## Gut zu wissen
+## Good to know
 
-- **Tasten beim Fahren:** Leertaste für Pause und Weiter. Pfeil hoch und runter ändern um 1 % oder 5 W, mit Umschalt um 5 % oder 20 W.
-- **Tempo und Kilometer** sind aus den Watt berechnet: ebene Strecke, dein Gewicht plus 10 kg Rad.
-- **Deine Daten** bleiben auf deinem Mac in `~/Library/Application Support/Cycle Smart`, siehe [Speicherformat](docs/speicherformat.md). Ins Internet geht die App nur, wenn du intervals.icu verbindest, und dann nur dorthin. Der Schlüssel liegt unverschlüsselt in `schluessel.json`, lesbar nur für deinen Mac-Benutzer, und ist nicht im Export.
+- **Keys while riding:** space to pause and resume. Arrow up and down change by 1 % or 5 W, with shift by 5 % or 20 W.
+- **Speed and distance** are calculated from power: flat road, your weight plus a 10 kg bike.
+- **Your data** stays on your Mac in `~/Library/Application Support/Cycle Smart`, see [file format](docs/speicherformat.md) (German). The app only goes online if you connect intervals.icu, and then only there. The key is stored unencrypted in `schluessel.json`, readable only by your Mac user, and is not part of the export.
 
-## Geplant
+## Planned
 
-- Englische Oberfläche
-- Windows, zuerst im Browser
+- Windows, in the browser first
 
-## Entwickeln
+## Development
 
-| Befehl | Zweck |
+| Command | Purpose |
 |---|---|
-| `npm run prototyp` | Oberfläche im Browser, alles simuliert, mit Zeitraffer |
+| `npm run prototyp` | Interface in the browser, everything simulated, with time lapse |
 | `npm test` | Tests |
-| `npm run typecheck` | Typprüfung |
-| `npm run mac-app-selbsttest` | Baut die Mac-App und bedient sie mit simulierten Geräten |
+| `npm run typecheck` | Type check |
+| `npm run mac-app-selbsttest` | Builds the Mac app and operates it with simulated devices |
 
-| Ordner | Inhalt |
+| Folder | Contents |
 |---|---|
-| [apps/mac](apps/mac/Sources/main.swift) | Mac-App in Swift: Fenster, Bluetooth, Dateien |
-| [apps/web](apps/web/src/App.tsx) | Oberfläche und Fahrtsteuerung |
-| [packages/core](packages/core/src/index.ts) | Trainings, Ablauf der Fahrt, Kennzahlen, FIT-Datei |
-| [packages/bluetooth](packages/bluetooth/src/types.ts) | Trainer und Brustgurt, Neuverbinden, Simulator |
+| [apps/mac](apps/mac/Sources/main.swift) | Mac app in Swift: window, Bluetooth, files |
+| [apps/web](apps/web/src/App.tsx) | Interface and ride control |
+| [packages/core](packages/core/src/index.ts) | Workouts, ride logic, metrics, FIT file |
+| [packages/bluetooth](packages/bluetooth/src/types.ts) | Trainer and chest strap, reconnecting, simulator |
 
-## Lizenz
+Code comments are in German. Interface texts are written in German in the code, with the English versions in [en.ts](apps/web/src/app/en.ts). The type check and tests report any that are missing.
 
-[MIT](LICENSE) für den Code dieses Projekts. Mitgelieferte Pakete behalten ihre eigene Lizenz: React (MIT) und die Schrift Hanken Grotesk (OFL 1.1). Die FIT-Dateien schreibt eigener Code. Cycle Smart gehört nicht zu Wahoo, Garmin oder intervals.icu.
+## License
+
+[MIT](LICENSE) for the code of this project. Bundled packages keep their own licenses: React (MIT) and the Hanken Grotesk font (OFL 1.1). FIT files are written by the project's own code. Cycle Smart is not affiliated with Wahoo, Garmin or intervals.icu.

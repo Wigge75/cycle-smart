@@ -4,6 +4,7 @@ import { BleHeartRateMonitor, FtmsTrainer, NativeGatt, Simulator, WebGatt, type 
 import { log } from '../speicher/protocol.ts';
 import { readDocument } from '../speicher/store.ts';
 import { Clock } from './clock.ts';
+import { errorText } from './i18n.ts';
 import { bridge, demo, store } from './platform.ts';
 
 export const clock = new Clock();
@@ -78,7 +79,7 @@ export function usePicker(kind: DeviceKind) {
   const pick = () => {
     const mine = ++round.current, end = (ended: typeof state.ended) => { if (mine === round.current) setState({ open: false, ended }); };
     setState({ open: true, ended: null });
-    realDevices!.pickFromList(kind).then((picked) => end(picked ? null : 'nothing'), (e: unknown) => end({ error: e instanceof Error ? e.message : String(e) }));
+    realDevices!.pickFromList(kind).then((picked) => end(picked ? null : 'nothing'), (e: unknown) => end({ error: errorText(e) }));
   };
   const connected = useConnection(devices[kind]) === 'connected';
   useEffect(() => { if (connected) setState((s) => (s.ended ? { ...s, ended: null } : s)); }, [connected]);

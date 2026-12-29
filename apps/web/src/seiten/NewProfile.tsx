@@ -1,3 +1,4 @@
+import { t } from '../app/i18n.ts';
 import { useState, type FormEvent } from 'react';
 import { newProfile, type Profile } from '../app/profiles.ts';
 import { ImportButton, type ImportData } from './DataSection.tsx';
@@ -16,10 +17,10 @@ export function NewProfile({ onCreate, onCancel, onImport }: { onCreate: (p: Pro
   };
   return (
     <div className="app"><div className="seite"><main className="seite-profil seite-neu">
-      <h1>Wer bist du?</h1>
+      <h1>{t('Wer bist du?')}</h1>
       <form className="links" noValidate onSubmit={submit}>
-        <div className="feld"><label htmlFor="name">Name</label><div className="eingabe"><input id="name" type="text" autoComplete="off" autoFocus value={name} aria-invalid={checked && !name.trim()} onChange={(e) => setName(e.target.value)} /></div>
-          {checked && !name.trim() && <Fault>Bitte einen Namen eintragen</Fault>}</div>
+        <div className="feld"><label htmlFor="name">{t('Name')}</label><div className="eingabe"><input id="name" type="text" autoComplete="off" autoFocus value={name} aria-invalid={checked && !name.trim()} onChange={(e) => setName(e.target.value)} /></div>
+          {checked && !name.trim() && <Fault>{t('Bitte einen Namen eintragen')}</Fault>}</div>
         <div className="vier">{FIELDS.map(([k, label, unit]) => {
           const error = checked ? fieldError(k, values[k]) : '';
           return (
@@ -28,8 +29,8 @@ export function NewProfile({ onCreate, onCancel, onImport }: { onCreate: (p: Pro
               {error && <Fault>{error}</Fault>}</div>
           );
         })}</div>
-        <p className="hilfe">Die Wattgrenze schützt dich: Ein höheres Ziel bekommt der KICKR nie. Trainings mit härteren Sprints werden darauf gekürzt.</p>
-        <div className="reihe"><button className="knopf haupt" type="submit">Profil anlegen</button>{onCancel && <button className="leise" type="button" onClick={onCancel}>Abbrechen</button>}{onImport && <ImportButton onImport={onImport} quiet />}</div>
+        <p className="hilfe">{t('Die Wattgrenze schützt dich: Ein höheres Ziel bekommt der KICKR nie. Trainings mit härteren Sprints werden darauf gekürzt.')}</p>
+        <div className="reihe"><button className="knopf haupt" type="submit">{t('Profil anlegen')}</button>{onCancel && <button className="leise" type="button" onClick={onCancel}>{t('Abbrechen')}</button>}{onImport && <ImportButton onImport={onImport} quiet />}</div>
       </form>
     </main></div></div>
   );

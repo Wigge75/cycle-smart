@@ -3,6 +3,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { parseMrc, plannedTss, type Workout } from '@cycling/core';
 import { parseStored, type StoredWorkout } from '../speicher/workouts.ts';
 import { upcoming, type Planned } from '../speicher/calendar.ts';
+import { label, locale } from './i18n.ts';
 import { demo, intervals, ownWorkouts } from './platform.ts';
 import { sortTags } from './types.ts';
 
@@ -11,10 +12,11 @@ const files = import.meta.glob<string>('../beispiele/**/*.mrc', { query: '?raw',
 const EXAMPLES: Workout[] = Object.entries(files)
   .map(([path, text]) => {
     const [folder, fileName] = path.split('/').slice(-2) as [string, string];
-    return parseMrc(text, { id: fileName.replace(/_SP\d+\.mrc$/, '').toLowerCase(), fileName, type: folder });
+    const workout = parseMrc(text, { id: fileName.replace(/_SP\d+\.mrc$/, '').toLowerCase(), fileName, type: folder });
+    return { ...workout, name: label(workout.name) };
   });
 const length = (w: Workout) => w.steps.reduce((a, s) => a + s.seconds, 0);
-const sorted = (all: Workout[]) => [...all].sort((a, b) => length(a) - length(b) || a.name.localeCompare(b.name, 'de', { numeric: true }));
+const sorted = (all: Workout[]) => [...all].sort((a, b) => length(a) - length(b) || a.name.localeCompare(b.name, locale, { numeric: true }));
 
 let cache: { profileId: string; version: number; all: Workout[] } | null = null;
 const parsed = new WeakMap<StoredWorkout, Workout>();
@@ -37,7 +39,7 @@ export const load = (w: Workout) => w.sp ?? plannedTss(w);
 
 export async function importFiles(chosen: File[], profileId: string) {
   // Andere Dateien im Ordner sind normal und keinen Hinweis wert, einzeln gewählte schon
-  const files = chosen.filter((f) => !f.webkitRelativePath || /\.mrc$/i.test(f.name)).sort((a, b) => a.webkitRelativePath.localeCompare(b.webkitRelativePath, 'de'));
+  const files = chosen.filter((f) => !f.webkitRelativePath || /\.mrc$/i.test(f.name)).sort((a, b) => a.webkitRelativePath.localeCompare(b.webkitRelativePath, locale));
   return ownWorkouts.import(files.map((f) => ({ name: f.name, path: f.webkitRelativePath || f.name, text: () => f.text() })), profileId);
 }
 

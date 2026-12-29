@@ -1,7 +1,7 @@
 // FIT-Datei einer gespeicherten Fahrt für Garmin Connect, Aufbau der Datei: fitwriter.ts.
 // Dieselbe Fahrt ergibt immer dieselbe Datei, damit Garmin einen zweiten Import als doppelt erkennt.
 import { FitWriter } from './fitwriter.ts';
-import type { Journal } from './journal.ts';
+import { FREE_RIDE, type Journal } from './journal.ts';
 import { kcalFromJoules, normalizedPower } from './metrics.ts';
 import type { RidePoint } from './ride.ts';
 import { describeSteps, type StepKind } from './workout.ts';
@@ -108,8 +108,8 @@ export function fitFile(journal: Journal): Uint8Array {
 }
 
 /** Etwa „2026-12-28 09-07 Kurztest 6 min.fit“, in der Ortszeit der Fahrt und ohne Zeichen, die Dateisysteme stören. */
-export function fitName({ head }: Pick<Journal, 'head'>) {
+export function fitName({ head }: Pick<Journal, 'head'>, title = head.workout?.name ?? FREE_RIDE) {
   const [day, time] = new Date(head.startedAt + head.utcOffset * 60_000).toISOString().split('T') as [string, string];
-  const name = (head.workout?.name ?? 'Freies Fahren').normalize('NFC').replace(/[^\p{L}\p{N} .,+-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-  return `${day} ${time.slice(0, 5).replace(':', '-')} ${name || 'Fahrt'}.fit`;
+  const name = title.normalize('NFC').replace(/[^\p{L}\p{N} .,+-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return `${day} ${time.slice(0, 5).replace(':', '-')} ${name || 'Cycle Smart'}.fit`;
 }
