@@ -34,7 +34,7 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
   const name = free ? t('Freies Fahren') : stepName(ride.info[current.index]!);
   const message = problem ? t('Speichern klappt gerade nicht ({why}). App offen lassen, sie versucht es weiter', { why: tr(problem) })
     : lost && mustPick && kickrList.ended ? (kickrList.ended === 'nothing' ? t('Kein Gerät ausgewählt. Tritt kurz in die Pedale und versuch es noch einmal') : kickrList.ended.error)
-    : lost && mustPick ? t('Verbinde den KICKR, dann geht es an derselben Stelle weiter')
+    : lost && mustPick ? t('Verbinde den Trainer, dann geht es an derselben Stelle weiter')
     : lost ? t('Verbindet sich von selbst neu, seit {time}', { time: clockText(ride.heldFor('lost')) })
     : question === 'end' ? t('{time} gefahren', { time })
     : question === 'discard' ? t('{time} gehen endgültig verloren', { time })
@@ -62,7 +62,7 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
       <main className={['seite', free && 'frei', lost && 'sucht', paused && 'ruht', !riding || ride.ease ? 'nurmeldung' : ''].filter(Boolean).join(' ')} style={{ '--zone': `var(--z${zone})` }}>
         <header className="kopf">
           <div className="titel"><h1>{name}</h1><div className="geraete">
-            {c.connected ? <span><i />KICKR</span> : <span className="weg"><i />{t('KICKR getrennt')}</span>}
+            {c.connected ? <span><i />{t('Trainer')}</span> : <span className="weg"><i />{t('Trainer getrennt')}</span>}
             {belt === 'connected' ? <span><i />{t('Brustgurt')}</span>
               : pickBelt ? <button type="button" onClick={beltList.pick}>{t('Brustgurt verbinden')}</button> : <span>{t('Ohne Brustgurt')}</span>}
           </div></div>
@@ -72,7 +72,7 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
         </header>
 
         <section className="haupt">
-          {lost ? <p className="wort lang">{t('KICKR\ngetrennt')}</p>
+          {lost ? <p className="wort lang">{t('Trainer\ngetrennt')}</p>
             : question === 'end' ? <p className="wort lang">{t('Fahrt\nbeenden?')}</p>
             : question === 'discard' ? <p className="wort lang eng">{t('Fahrt\nverwerfen?')}</p>
             : done ? <p className="wort lang">{t('Training\ngeschafft')}</p>
@@ -104,7 +104,7 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
         <section className="fuss">
           {lost ? (
             <div className="hilfe"><p className="sicher"><Icon name="haken" stroke={3} /><span>{t('Bis {time} ist alles gespeichert', { time: saved })}</span></p>
-              <ul>{mustPick ? <><li>{t('Tritt kurz in die Pedale, damit der KICKR aufwacht.')}</li><li>{realDevices!.lastName('trainer') ? t('Wähle in der Liste „{name}“.', { name: realDevices!.lastName('trainer')! }) : t('Wähle ihn in der Liste.')}</li></> : <><li>{t('Tritt locker weiter, dein Training wartet.')}</li><li>{t('Dauert es länger? Prüfe das Netzkabel.')}</li></>}<li>{t('Schließe andere KICKR-Apps, etwa Zwift.')}</li></ul></div>
+              <ul>{mustPick ? <><li>{t('Tritt kurz in die Pedale, damit der Trainer aufwacht.')}</li><li>{realDevices!.lastName('trainer') ? t('Wähle in der Liste „{name}“.', { name: realDevices!.lastName('trainer')! }) : t('Wähle ihn in der Liste.')}</li></> : <><li>{t('Tritt locker weiter, dein Training wartet.')}</li><li>{t('Dauert es länger? Prüfe das Netzkabel.')}</li></>}<li>{t('Schließe andere Trainer-Apps, etwa Zwift.')}</li></ul></div>
           ) : (
             <div className="werte">
               <div className="mac">{pulse}</div>
@@ -116,7 +116,7 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
             </div>
           )}
           <div className="steuer">
-            {lost ? <>{wide(t('Beenden'), () => c.ask('end'))}{mustPick ? wide(t('KICKR verbinden'), kickrList.pick, true) : <>{chooser && ride.heldFor('lost') > PICK_AFTER_S && wide(t('Neu auswählen'), kickrList.pick)}{wide(t('Jetzt verbinden'), () => c.reconnect(), true)}</>}</>
+            {lost ? <>{wide(t('Beenden'), () => c.ask('end'))}{mustPick ? wide(t('Trainer verbinden'), kickrList.pick, true) : <>{chooser && ride.heldFor('lost') > PICK_AFTER_S && wide(t('Neu auswählen'), kickrList.pick)}{wide(t('Jetzt verbinden'), () => c.reconnect(), true)}</>}</>
               : question === 'end' ? <>{wide(t('Verwerfen'), () => c.ask('discard'))}{wide(t('Zurück'), () => c.ask(null))}{wide(t('Speichern'), onSave, true)}</>
               : question === 'discard' ? <>{wide(t('Zurück'), () => c.ask('end'))}{wide(t('Verwerfen'), onDiscard, true)}</>
               : done ? <>{wide(t('Weiterfahren'), () => c.continueFree())}{wide(t('Beenden'), onSave, true)}</>

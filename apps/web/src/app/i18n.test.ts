@@ -32,14 +32,14 @@ test('Sprache: Jede Meldung aus Paketen, Speicher und Swift-Teil gibt es auf Eng
   for (const m of swift.matchAll(/(?:reply\(nil,|done\(nil,|done\(characteristics|failAll\(|errorDescription:|case \.\w+:|default:)[^"\n]*?(?:"\w*" *\?\? *)?"([^"\n]*[a-zäöü]{3}[^"\n]*)"/g)) found.add(m[1]!.replace(/\\\([^)]*\)/g, '7'));
   assert.ok(found.size > 60, `nur ${found.size} Meldungen gefunden`);
   // Reine Durchreichen wie „${name}: ${grund}“ enthalten selbst keinen Text
-  const missing = [...found].filter((s) => /[a-zäöü]{3}/i.test(s.replace(/KICKR|MISSING/g, '')) && tr(s, 'en') === s);
+  const missing = [...found].filter((s) => /[a-zäöü]{3}/i.test(s.replace(/Smart-Trainer|MISSING/g, '')) && tr(s, 'en') === s);
   assert.deepEqual(missing, []);
   for (const name of readFileSync(join(top, 'packages/core/src/metrics.ts'), 'utf8').match(/ZONE_NAMES = \[(.*?)\]/)![1]!.match(/[A-ZÄÖÜ]\w+/g)!) assert.ok(name in EN, name);
   for (const [, name] of read('apps/web/src/beispiele/**/*.mrc').matchAll(/^DESCRIPTION = (.*)$/gm)) assert.ok(name!.trim() in EN_MESSAGES, name);
 });
 test('Sprache: Meldungen mit Werten, auch ineinander. Eigene Namen bleiben', () => {
   assert.equal(tr('Brustgurt: Versuch 3, nicht erreichbar (Dienst fehlt)', 'en'), 'Chest strap: attempt 3, not reachable (service missing)');
-  assert.equal(tr('KICKR: nach 2,4 s wieder verbunden', 'en'), 'KICKR: connected again after 2,4 s'); assert.equal(tr('Zeile 9 ist nicht lesbar: „a b“', 'en'), 'Line 9 cannot be read: “a b”');
-  assert.equal(tr('KICKR, Ziel 200 W: fehlgeschlagen', 'en'), 'KICKR, target 200 W: failed'); assert.equal(tr('Zeile 9 ist nicht lesbar: „a“'), 'Zeile 9 ist nicht lesbar: „a“');
+  assert.equal(tr('Smart-Trainer: nach 2,4 s wieder verbunden', 'en'), 'Smart trainer: connected again after 2,4 s'); assert.equal(tr('Zeile 9 ist nicht lesbar: „a b“', 'en'), 'Line 9 cannot be read: “a b”');
+  assert.equal(tr('Smart-Trainer, Ziel 200 W: fehlgeschlagen', 'en'), 'Smart trainer, target 200 W: failed'); assert.equal(tr('Zeile 9 ist nicht lesbar: „a“'), 'Zeile 9 ist nicht lesbar: „a“');
   assert.deepEqual([label('Schwelle', 'en'), label('KICKR CORE 1A2B', 'en')], ['Threshold', 'KICKR CORE 1A2B']);
 });

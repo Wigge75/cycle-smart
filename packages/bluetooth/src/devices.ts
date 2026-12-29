@@ -50,7 +50,7 @@ export class FtmsTrainer extends RealDevice implements Trainer {
   private silentCommands = 0;
 
   constructor(gatt: Gatt, log: (text: string) => void) {
-    super('KICKR', gatt, log);
+    super('Smart-Trainer', gatt, log);
     this.log = log;
     this.link.onState((state) => {
       if (state !== 'connected') { this.connection = null; this.wanted = null; this.working = null; return; }
@@ -79,7 +79,7 @@ export class FtmsTrainer extends RealDevice implements Trainer {
     this.control = this.started = false; this.silentCommands = 0;
     const onReply = (v: DataView) => { const r = parseReply(v); if (r) this.reply?.(r.command, r.result); };
     try { await c.subscribe(S.fitnessMachine, C.controlPoint, onReply); } catch (e) {
-      if (/fehlt/.test(String(e))) throw new UnusableError('lässt sich nicht über FTMS steuern. Firmware in der Wahoo-App prüfen');
+      if (/fehlt/.test(String(e))) throw new UnusableError('lässt sich nicht über FTMS steuern. Firmware in der App des Herstellers prüfen');
       throw e;
     }
     await c.subscribe(S.fitnessMachine, C.bikeData, (v) => {
@@ -101,14 +101,14 @@ export class FtmsTrainer extends RealDevice implements Trainer {
     this.control = this.started = false;
     // Nach dem eigenen Zurücksetzen kommt diese Meldung auch. Dann gibt es kein Ziel und nichts zu tun.
     if (this.wanted === null || this.working) return;
-    this.log('KICKR: Kontrolle verloren, wird neu angefordert');
+    this.log('Smart-Trainer: Kontrolle verloren, wird neu angefordert');
     this.applied = undefined;
     this.sync().catch(() => {});
   }
 
   /** Bringt den Trainer auf das zuletzt gewünschte Ziel. Zwischenwerte, die schon überholt sind, entfallen. */
   private sync(): Promise<void> {
-    if (!this.connection) return Promise.reject(new Error('KICKR ist nicht verbunden'));
+    if (!this.connection) return Promise.reject(new Error('Smart-Trainer ist nicht verbunden'));
     if (this.working) return this.working;
     if (this.applied === this.wanted) return Promise.resolve();
     return (this.working = this.work());
@@ -127,7 +127,7 @@ export class FtmsTrainer extends RealDevice implements Trainer {
       if (this.connection !== connection) throw e;
       this.applied = undefined;
       const why = e instanceof Error ? e.message : String(e);
-      this.log(why.startsWith('KICKR') ? why : `KICKR: Befehl nicht angekommen (${why})`); // Fehler vom Funk nennen das Gerät nicht
+      this.log(why.startsWith('Smart-Trainer') ? why : `Smart-Trainer: Befehl nicht angekommen (${why})`); // Fehler vom Funk nennen das Gerät nicht
       if (e instanceof CommandError && e.result === RESULT.notPermitted) this.control = this.started = false;
       if (e instanceof NoReplyError && ++this.silentCommands >= 2) this.link.drop('beantwortet keine Befehle, verbinde neu');
       throw e;
@@ -154,8 +154,8 @@ export class FtmsTrainer extends RealDevice implements Trainer {
     if (!c) throw new Error('Verbindung getrennt');
     let timer: ReturnType<typeof setTimeout> | undefined;
     const answer = new Promise<void>((done, fail) => {
-      timer = setTimeout(() => fail(new NoReplyError(`KICKR: keine Antwort auf „${label}“`)), REPLY_MS);
-      this.reply = (command, result) => { if (command === bytes[0]) { if (result === RESULT.ok) done(); else fail(new CommandError(`KICKR, ${label}`, result)); } };
+      timer = setTimeout(() => fail(new NoReplyError(`Smart-Trainer: keine Antwort auf „${label}“`)), REPLY_MS);
+      this.reply = (command, result) => { if (command === bytes[0]) { if (result === RESULT.ok) done(); else fail(new CommandError(`Smart-Trainer, ${label}`, result)); } };
     });
     answer.catch(() => {}); // scheitert schon das Schreiben, wartet niemand mehr auf die Antwort
     try { await c.write(S.fitnessMachine, C.controlPoint, Uint8Array.from(bytes)); await answer; this.silentCommands = 0; }

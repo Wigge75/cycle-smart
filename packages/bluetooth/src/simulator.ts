@@ -61,7 +61,7 @@ class SimulatedTrainer extends SimulatedDevice implements Trainer {
   readonly data = new Emitter<TrainerData>();
   onData(listener: (data: TrainerData) => void) { return this.data.on(listener); }
   async setTargetPower(watts: number) {
-    if (this.state !== 'connected') throw new Error('KICKR ist nicht verbunden');
+    if (this.state !== 'connected') throw new Error('Smart-Trainer ist nicht verbunden');
     this.target = watts;
   }
   async release() { this.target = null; }
@@ -94,13 +94,13 @@ export class Simulator {
     this.at = now();
     this.ftp = ftp;
     this.maxHeartRate = maxHeartRate;
-    this.trainer = this.kickr = new SimulatedTrainer('KICKR CORE', now);
+    this.trainer = this.kickr = new SimulatedTrainer('Smart-Trainer', now);
     this.heartRate = this.belt = new SimulatedHeartRateMonitor('Brustgurt', now);
   }
 
   /** Bricht die Verbindung zum KICKR ab. Sie kommt nach `reconnectAfterMs` von selbst zurück. */
   dropTrainer(reconnectAfterMs: number) { this.kickr.drop(reconnectAfterMs); }
-  /** Stellt nach, dass eine andere App den KICKR belegt. */
+  /** Stellt nach, dass eine andere App den Trainer belegt. */
   get occupied() { return this.kickr.occupied; }
   set occupied(value: boolean) { this.kickr.occupied = value; }
   setRider(ftp: number, maxHeartRate: number) { this.ftp = ftp; this.maxHeartRate = maxHeartRate; }

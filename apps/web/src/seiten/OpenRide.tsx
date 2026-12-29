@@ -16,7 +16,7 @@ export function OpenRide({ journal, onResume, onFinish, onDiscard }: {
     <div className="app"><div className="seite"><main style={{ justifyContent: 'center' }}><div className="leer">
       <p>{dateText(date)}, {timeText(date)}, {journal.head.rider.name}</p>
       <h1 className="titel">{asked ? t('Fahrt verwerfen?') : t('Deine Fahrt ist noch offen')}</h1>
-      <p>{asked ? t('{time} und {km} km gehen endgültig verloren.', { time, km: km(s.meters) }) : `${t('{name}: {time} und {km} km sind gespeichert. Beim Fortsetzen geht es an derselben Stelle weiter, sobald du trittst.', { name: rideName(s.name), time, km: km(s.meters) })}${stopsWhenHidden ? ` ${t('KICKR und Brustgurt tippst du dann einmal neu an.')}` : ''}`}</p>
+      <p>{asked ? t('{time} und {km} km gehen endgültig verloren.', { time, km: km(s.meters) }) : `${t('{name}: {time} und {km} km sind gespeichert. Beim Fortsetzen geht es an derselben Stelle weiter, sobald du trittst.', { name: rideName(s.name), time, km: km(s.meters) })}${stopsWhenHidden ? ` ${t('Trainer und Brustgurt tippst du dann einmal neu an.')}` : ''}`}</p>
       <div className="reihe">
         {asked ? <>
           <button className="knopf haupt" type="button" onClick={() => setAsked(false)}>{t('Zurück')}</button>

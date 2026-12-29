@@ -113,7 +113,7 @@ export function Library() {
           {peak > profile.maxWatts && <Hint title={t('Wird auf {watts} Watt begrenzt', { watts: profile.maxWatts })}>{t('Das Training fordert bis {watts} Watt. Deine Grenze steht im Profil.', { watts: peak })}</Hint>}
           <ul className="ablauf">{groupSteps(shown.steps).map((b, i) => <li key={i}><b>{b.repeat > 1 && `${b.repeat} ×`}</b><span>{b.steps.map((s) => stepText(s, profile.ftp)).join(t(', dann '))}</span></li>)}</ul>
           <div className="reihe">{ready ? <button className="knopf haupt" type="button" onClick={() => startRide(shown)}>{t('Training starten')}</button>
-            : <a className="knopf haupt" href="#/geraete">{t('KICKR verbinden')}</a>}
+            : <a className="knopf haupt" href="#/geraete">{t('Trainer verbinden')}</a>}
             {isOwn(shown) && editing !== shown.id && <button className="leise" type="button" onClick={() => setEditing(shown.id)}>{t('Titel und Schlagworte')}</button>}</div>
           {isOwn(shown) && editing === shown.id && <EditWorkout key={shown.id} workout={shown} onClose={() => setEditing(null)} />}
         </>}</section>

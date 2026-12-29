@@ -92,7 +92,7 @@ export class RideRecorder {
   /** Nach jeder Änderung der Fahrt aufrufen. Schreibt, sobald eine neue Sekunde fertig ist. */
   update(ride: Ride) {
     if (this.closed) return;
-    const status = ride.running ? 'läuft' : ride.has('away') ? 'hält an, App im Hintergrund' : ride.has('lost') ? 'hält an, KICKR getrennt' : ride.has('user') ? 'Pause' : ride.has('auto') ? 'automatische Pause' : ride.done ? 'Training geschafft' : '';
+    const status = ride.running ? 'läuft' : ride.has('away') ? 'hält an, App im Hintergrund' : ride.has('lost') ? 'hält an, Trainer getrennt' : ride.has('user') ? 'Pause' : ride.has('auto') ? 'automatische Pause' : ride.done ? 'Training geschafft' : '';
     if (status && status !== this.status) { this.status = status; this.log({ at: Date.now(), text: `Fahrt: ${status}` }); }
     const { points } = ride;
     if (!points.length) return;

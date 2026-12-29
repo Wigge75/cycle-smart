@@ -51,7 +51,7 @@ class RealDevices {
     let device: KnownDevice | null = null;
     try {
       const picked = await this.web!.pick(kind);
-      if (picked && this.isTrainer(kind, picked)) throw new Error('Das ist der KICKR. Bitte wähle deinen Brustgurt');
+      if (picked && this.isTrainer(kind, picked)) throw new Error('Das ist der Trainer. Bitte wähle deinen Brustgurt');
       device = picked;
     } finally { if (!device && this[kind].known) this[kind].connect().catch(() => {}); } // beim bisherigen Gerät bleiben
     if (device) await this.pick(kind, device);
@@ -59,7 +59,7 @@ class RealDevices {
   }
   /** Merkt sich das Gerät und verbindet es. */
   async pick(kind: DeviceKind, { id, name }: KnownDevice) {
-    log(`${kind === 'trainer' ? 'KICKR' : 'Brustgurt'}: „${name}“ ausgewählt`);
+    log(`${kind === 'trainer' ? 'Smart-Trainer' : 'Brustgurt'}: „${name}“ ausgewählt`);
     if (kind === 'trainer') this.known.trainer = { id, name };
     else if (this.profileId) this.known.heartRate[this.profileId] = { id, name };
     await this[kind].choose({ id, name });

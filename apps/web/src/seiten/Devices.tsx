@@ -10,7 +10,7 @@ const TEXT: Record<ConnectionState, [line: string, text: string, action: string]
   disconnected: ['getrennt', t('Getrennt'), t('Verbinden')], connecting: ['verbindet', t('Verbindet …'), t('Abbrechen')], connected: ['verbunden', t('Verbunden'), t('Trennen')],
   reconnecting: ['verbindet', t('Verbindung verloren, verbindet neu …'), t('Abbrechen')], occupied: ['belegt', t('Von anderer App belegt'), t('Erneut versuchen')],
 };
-const WAKE: Record<DeviceKind, string> = { trainer: t('Tritt kurz in die Pedale, damit der KICKR aufwacht.'), heartRate: t('Leg den Gurt an, er sendet nur auf der Haut. Bei trockener Haut die Kontakte anfeuchten.') };
+const WAKE: Record<DeviceKind, string> = { trainer: t('Tritt kurz in die Pedale, damit der Trainer aufwacht.'), heartRate: t('Leg den Gurt an, er sendet nur auf der Haut. Bei trockener Haut die Kontakte anfeuchten.') };
 /** So lange suchen, bis ein Hinweis erscheint. Die Suche läuft weiter. */
 const PATIENCE_MS = 12_000;
 
@@ -56,7 +56,7 @@ function PickRow({ device, kind, description, value, unit }: RowProps) {
     </section>
   );
 }
-const Occupied = () => <div className="rat"><Hint title={t('Eine andere App ist mit dem KICKR verbunden')}>{t('Schließe Zwift, icTrainer oder die Wahoo-App, auch auf dem Handy. Dann versuch es noch einmal.')}</Hint></div>;
+const Occupied = () => <div className="rat"><Hint title={t('Eine andere App ist mit dem Trainer verbunden')}>{t('Schließe Zwift, icTrainer oder die Wahoo-App, auch auf dem Handy. Dann versuch es noch einmal.')}</Hint></div>;
 
 function DeviceRow({ device, kind, description, value, unit }: RowProps) {
   const state = useConnection(device), problem = useProblem(device), search = useSearch(kind);

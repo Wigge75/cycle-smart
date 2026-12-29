@@ -15,7 +15,7 @@ check(page().includes('Wird auf 220 Watt begrenzt'), 'Hinweis auf die Wattgrenze
 
 go('geraete'); await sees('Noch nicht ausgewählt'); picture('4-geraete');
 const row = (i) => document.querySelectorAll('section.geraet')[i];
-await click('KICKR: Suchen'); await sees('Sucht …'); check(page().includes('Tritt kurz in die Pedale'), 'Rückmeldung beim Suchen'); picture('5-suche');
+await click('Smart-Trainer: Suchen'); await sees('Sucht …'); check(page().includes('Tritt kurz in die Pedale'), 'Rückmeldung beim Suchen'); picture('5-suche');
 await click('KICKR SIM'); await until(() => row(0).innerText.includes('Verbunden'), 'KICKR verbunden');
 await click('Brustgurt: Suchen'); await until(() => row(1).innerText.includes('HRM SIM'), 'Brustgurt gefunden'); check(!row(1).innerText.includes('KICKR SIM'), 'KICKR steht nicht bei den Brustgurten'); await click('HRM SIM'); await until(() => row(1).innerText.includes('Verbunden'), 'Brustgurt verbunden');
 await until(() => /\d+\s*W/.test(row(0).innerText), 'Watt kommen an'); picture('6-verbunden');

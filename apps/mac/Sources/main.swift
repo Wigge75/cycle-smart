@@ -40,7 +40,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
 
     func applicationDidFinishLaunching(_ n: Notification) {
         guard files.claim() else {
-            let a = NSAlert(); a.messageText = text("\(appName) läuft schon", "\(appName) is already running"); a.informativeText = text("Es kann nur ein Fenster den KICKR steuern.", "Only one window can control the KICKR.")
+            let a = NSAlert(); a.messageText = text("\(appName) läuft schon", "\(appName) is already running"); a.informativeText = text("Es kann nur ein Fenster den Trainer steuern.", "Only one window can control the trainer.")
             a.runModal(); exit(0)
         }
         let conf = WKWebViewConfiguration()

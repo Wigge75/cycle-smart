@@ -7,7 +7,7 @@ import { navigate, useApp, useMedia, useNarrow } from '../app/context.ts';
 import { devices, useConnection } from '../app/devices.ts';
 import { demo, inBrowserApp, intervals, thisDevice } from '../app/platform.ts';
 import { dateText, dayText, minutes, timeText, weekday } from '../app/format.ts';
-import { t } from '../app/i18n.ts';
+import { label, t } from '../app/i18n.ts';
 import { Linked } from '../bausteine/Linked.tsx';
 import { StepButton } from '../bausteine/StepButton.tsx';
 import { Page } from '../bausteine/Page.tsx';
@@ -65,7 +65,7 @@ export function Start() {
             <div className="plan"><PlanChart steps={shown.workout.steps} ftp={profile.ftp} height={narrow ? 96 : 140} /></div>
             <div className="reihe">
               {ready ? <button className="knopf haupt" type="button" onClick={() => startRide(shown.workout)}>{shown.today ? t('Training starten') : t('Heute schon fahren')}</button>
-                : <><a className="knopf haupt" href="#/geraete">{t('KICKR verbinden')}</a><p className="soft">{t('Danach kannst du starten.')}</p></>}
+                : <><a className="knopf haupt" href="#/geraete">{t('Trainer verbinden')}</a><p className="soft">{t('Danach kannst du starten.')}</p></>}
             </div>
           </section>
         ) : (
@@ -97,12 +97,12 @@ export function Start() {
               <StepButton direction={1} label={t('Zielwatt')} onStep={changeWatts} />
             </div>
             {ready ? <button className="knopf" type="button" onClick={() => startRide(null, freeWatts)}>{t('Mit {watts} Watt losfahren', { watts: freeWatts })}</button>
-              : <a className="knopf" href="#/geraete">{t('Erst KICKR verbinden')}</a>}
+              : <a className="knopf" href="#/geraete">{t('Erst Trainer verbinden')}</a>}
           </section>
         </div>
       </div>
       <a className="geraete" href="#/geraete">
-        {([['KICKR CORE', kickr], [t('Brustgurt'), belt]] as const).map(([name, state]) => (
+        {([[label(devices.trainer.name), kickr], [t('Brustgurt'), belt]] as const).map(([name, state]) => (
           <div key={name}><p><b>{name}</b><span className="soft">{STATE[state][1]}</span></p><div className={`linie ${STATE[state][0]}`}>{state === 'occupied' && <u />}<i /></div></div>
         ))}
       </a>

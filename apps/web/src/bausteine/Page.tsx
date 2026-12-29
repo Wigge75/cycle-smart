@@ -19,8 +19,8 @@ export function Page({ id, title, status = 'immer', className = '', children }: 
           </ul></nav>
           <div className="rechts">
             {status !== 'nie' && (
-              <a className={status === 'handy' ? 'status nur-handy' : 'status'} href="#/geraete" aria-label={t('Geräte: KICKR {kickr}, Brustgurt {belt}', { kickr: kickr ? t('verbunden') : t('getrennt'), belt: belt ? t('verbunden') : t('getrennt') })}>
-                <span><i className={kickr ? 'an' : ''} />KICKR</span><span><i className={belt ? 'an' : ''} />{t('Puls')}</span>
+              <a className={status === 'handy' ? 'status nur-handy' : 'status'} href="#/geraete" aria-label={t('Geräte: Trainer {trainer}, Brustgurt {belt}', { trainer: kickr ? t('verbunden') : t('getrennt'), belt: belt ? t('verbunden') : t('getrennt') })}>
+                <span><i className={kickr ? 'an' : ''} />{t('Trainer')}</span><span><i className={belt ? 'an' : ''} />{t('Puls')}</span>
               </a>
             )}
             <button className="knopf" type="button" onClick={() => updateProfile({ theme: dark ? 'hell' : 'dunkel' })}>{dark ? t('Hell') : t('Dunkel')}</button>

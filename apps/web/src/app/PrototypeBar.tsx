@@ -18,11 +18,11 @@ export function PrototypeBar({ page }: { page: 'ride' | 'devices' | 'other' }) {
       {page === 'ride' ? <>
         <div role="group" aria-label={t('Zeitraffer')}>{[1, 10, 60].map((s) => <button key={s} type="button" aria-pressed={clock.speed === s} title={t('Zeit läuft {n}-fach', { n: s })} onClick={act(() => { clock.speed = s; })}>{s}×</button>)}</div>
         <div>
-          <button type="button" disabled={!connected} title={t('KICKR verliert die Verbindung und verbindet sich nach 12 Sekunden neu')} onClick={act(() => { clock.speed = 1; simulator.dropTrainer(RECONNECT_MS); })}>{t('Abbruch')}</button>
+          <button type="button" disabled={!connected} title={t('Trainer verliert die Verbindung und verbindet sich nach 12 Sekunden neu')} onClick={act(() => { clock.speed = 1; simulator.dropTrainer(RECONNECT_MS); })}>{t('Abbruch')}</button>
           <button type="button" aria-pressed={!simulator.pedalling} title={t('Der simulierte Fahrer hört auf zu treten oder tritt wieder los')} onClick={act(() => { simulator.pedalling = !simulator.pedalling; })}>{simulator.pedalling ? t('Nicht treten') : t('Lostreten')}</button>
         </div>
       </> : page === 'devices' ? (
-        <button type="button" aria-pressed={simulator.occupied} title={t('Beim nächsten Verbinden hält eine andere App den KICKR')} onClick={act(() => { simulator.occupied = !simulator.occupied; if (simulator.occupied && connected) void devices.trainer.disconnect(); })}>{t('Andere App belegt KICKR')}</button>
+        <button type="button" aria-pressed={simulator.occupied} title={t('Beim nächsten Verbinden hält eine andere App den Trainer')} onClick={act(() => { simulator.occupied = !simulator.occupied; if (simulator.occupied && connected) void devices.trainer.disconnect(); })}>{t('Andere App belegt Trainer')}</button>
       ) : <span>{t('Geräte und Daten sind erfunden, Fahrten werden nicht gespeichert')}</span>}
       {(inMacApp || inBrowserApp) && page !== 'ride' && <button type="button" onClick={() => switchDemo(false)}>{t('Demo beenden')}</button>}
     </aside>

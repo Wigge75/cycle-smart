@@ -166,6 +166,6 @@ real('Der KICKR sendet auch Puls, steht aber nicht in der Liste der Brustgurte',
 real('Stecker gezogen: Der gescheiterte Befehl steht mit Gerät im Protokoll, danach geht es weiter', async () => {
   const t = await setup(); await t.trainer.setTargetPower(150); t.kickr.broken = true;
   await assert.rejects(t.trainer.setTargetPower(160)); t.kickr.drop(); t.kickr.broken = false;
-  assert.ok(t.log.includes('KICKR: Befehl nicht angekommen (The connection has timed out unexpectedly.)'));
+  assert.ok(t.log.includes('Smart-Trainer: Befehl nicht angekommen (The connection has timed out unexpectedly.)'));
   await pass(1000); assert.equal(t.trainer.state, 'connected'); await t.trainer.setTargetPower(160); assert.equal(t.kickr.targets.at(-1), 160);
 });

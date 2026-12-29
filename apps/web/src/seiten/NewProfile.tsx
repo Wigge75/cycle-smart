@@ -29,7 +29,7 @@ export function NewProfile({ onCreate, onCancel, onImport }: { onCreate: (p: Pro
               {error && <Fault>{error}</Fault>}</div>
           );
         })}</div>
-        <p className="hilfe">{t('Die Wattgrenze schützt dich: Ein höheres Ziel bekommt der KICKR nie. Trainings mit härteren Sprints werden darauf gekürzt.')}</p>
+        <p className="hilfe">{t('Die Wattgrenze schützt dich: Ein höheres Ziel bekommt der Trainer nie. Trainings mit härteren Sprints werden darauf gekürzt.')}</p>
         <div className="reihe"><button className="knopf haupt" type="submit">{t('Profil anlegen')}</button>{onCancel && <button className="leise" type="button" onClick={onCancel}>{t('Abbrechen')}</button>}{onImport && <ImportButton onImport={onImport} quiet />}</div>
       </form>
     </main></div></div>

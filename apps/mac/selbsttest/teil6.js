@@ -12,7 +12,7 @@ type(document.getElementById('ftp'), '20'); document.getElementById('ftp').focus
 type(document.getElementById('key'), 'falscher-schluessel'); await click('Connect calendar'); await sees('does not accept the key'); english('Fehler von intervals.icu');
 
 go('geraete'); await sees('Not selected yet'); english('Geräte'); const row = (i) => document.querySelectorAll('section.geraet')[i];
-await click('KICKR: Search'); await sees('Searching …'); english('Suche'); await click('KICKR SIM'); await until(() => row(0).innerText.includes('Connected'), 'KICKR verbunden');
+await click('Smart trainer: Search'); await sees('Searching …'); english('Suche'); await click('KICKR SIM'); await until(() => row(0).innerText.includes('Connected'), 'KICKR verbunden');
 await click('Chest strap: Search'); await click('HRM SIM'); await until(() => row(1).innerText.includes('Connected'), 'Brustgurt verbunden'); english('Geräte verbunden'); picture('33-devices');
 
 go('bibliothek'); await click('Start workout', await until(() => { const b = [...document.querySelectorAll('.liste button')].find((x) => x.innerText.includes('Selbsttest')); b?.click(); return b && document.querySelector('.vorschau'); }, 'Training gefunden'));
