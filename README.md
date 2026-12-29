@@ -12,7 +12,8 @@ Free Mac app for indoor cycling with a smart trainer. It controls the resistance
 - **Workouts:** 15 examples are included. Load your own as MRC files, whole folders at once if you like.
 - **Safely saved:** every second goes straight to disk. You can continue, save or discard an interrupted ride.
 - **Calendar:** planned rides for the next two weeks from intervals.icu, using your own API key.
-- **Garmin Connect:** save a ride as a FIT file and import it there by hand.
+- **Upload:** send rides to intervals.icu with a button or automatically, matched to the planned workout. Uploading is tested with the real intervals.icu, matching to the planned workout so far only with a simulated one.
+- **Other platforms:** save a ride as a FIT file and import it by hand, for example into Garmin Connect or Strava. intervals.icu does not pass rides on to them.
 - **Profiles:** several people on one Mac, each with their own FTP, zones and chest strap.
 - **Export and import:** all profiles, workouts and rides in one file, as a backup or for another Mac.
 - **English and German:** follows the language of your Mac, can be changed in the profile.
@@ -49,7 +50,7 @@ Then create a profile, search for your trainer under “Devices” and allow Blu
 
 - **Keys while riding:** space to pause and resume. Arrow up and down change by 1 % or 5 W, with shift by 5 % or 20 W.
 - **Speed and distance** are calculated from power: flat road, your weight plus a 10 kg bike.
-- **Your data** stays on your Mac in `~/Library/Application Support/Cycle Smart`, see [file format](docs/speicherformat.md) (German). The app only goes online if you connect intervals.icu, and then only there. The key is stored unencrypted in `schluessel.json`, readable only by your Mac user, and is not part of the export.
+- **Your data** stays on your Mac in `~/Library/Application Support/Cycle Smart`, see [file format](docs/speicherformat.md) (German). The app only goes online if you connect intervals.icu, and then only there. It uploads rides only if you press the button or turn on automatic upload. The key is stored unencrypted in `schluessel.json`, readable only by your Mac user, and is not part of the export.
 
 ## Planned
 

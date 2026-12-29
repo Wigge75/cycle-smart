@@ -1,11 +1,14 @@
 // Worauf die App läuft: in der Mac-App, im Browser mit echten Geräten (Adresse endet auf /app/, noch nicht veröffentlicht) oder als Prototyp. Der Demo-Modus ist eine eigene Ansicht
 // (`?demo`): Er lädt die Seite neu, kennt nur den Simulator und speichert nichts auf der Festplatte.
 import type { NativeBridge, NativeEvent } from '@cycling/bluetooth';
+import { RideArchive } from '../speicher/archive.ts';
 import { log } from '../speicher/protocol.ts';
 import { Intervals, webIntervals, type IntervalsCall } from '../speicher/intervals.ts';
+import { Uploads } from '../speicher/uploads.ts';
 import { WorkoutStore } from '../speicher/workouts.ts';
 import { MemoryStore, NativeStore, type FileStore } from '../speicher/store.ts';
 import { browserDevice, WebStore } from '../speicher/web.ts';
+import { rideName } from './context.ts';
 import { label, rememberLanguage, type LanguageChoice } from './i18n.ts';
 import { ScreenLock, type WakeLockSource } from './awake.ts';
 
@@ -37,8 +40,10 @@ export const bridge = handler ? createBridge(handler) : null;
 export const store: FileStore = bridge && !demo ? new NativeStore((op, args) => bridge.call(op, args)) : inBrowserApp && !demo ? new WebStore() : new MemoryStore();
 
 export const ownWorkouts = new WorkoutStore(store);
+const base64 = (bytes: Uint8Array) => { let binary = ''; for (const b of bytes) binary += String.fromCharCode(b); return btoa(binary); };
 /** Kalender von intervals.icu, nur mit echten Daten. Am Mac kennt nur der Swift-Teil die Adresse. */
-export const intervals = demo ? null : new Intervals(store, bridge ? (path, key) => bridge.call('intervals', { path, key }) as ReturnType<IntervalsCall> : webIntervals);
+export const intervals = demo ? null : new Intervals(store, bridge ? (path, key, file) => bridge.call('intervals', { path, key, ...(file && { data: base64(file) }) }) as ReturnType<IntervalsCall> : webIntervals);
+export const uploads = intervals && new Uploads(store, intervals, (id) => new RideArchive(store).read(id), rideName);
 /** Für Texte wie „auf diesem iPad“. */
 const browser = typeof navigator === 'undefined' ? 'Browser' : browserDevice(navigator.userAgent, navigator.maxTouchPoints);
 export const thisDevice = label(inMacApp ? 'Mac' : browser === 'Browser' ? 'Gerät' : browser);
@@ -61,8 +66,6 @@ export async function saveFile(name: string, bytes: Uint8Array) {
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
     return true;
   }
-  let binary = '';
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return (await bridge.call('export', { name, data: btoa(binary) })) === true;
+  return (await bridge.call('export', { name, data: base64(bytes) })) === true;
 }
 export async function copyText(text: string) { if (bridge) await bridge.call('copy', { text }); else await navigator.clipboard.writeText(text); }

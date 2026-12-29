@@ -39,8 +39,17 @@ const targets = (list) => list.filter((c) => c.startsWith('05')).map((c) => pars
 
 /** Ersatz für intervals.icu mit einem gültigen Schlüssel. */
 const KEY = 'schluessel-selbsttest';
-const icu = createServer((q, r) => {
+const uploaded = []; let firstTry = 0;
+const icu = createServer(async (q, r) => {
   const ok = q.headers.authorization === `Basic ${Buffer.from(`API_KEY:${KEY}`).toString('base64')}`, day = (n) => new Date(Date.now() + n * 86_400_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
+  if (q.method === 'POST') {
+    const parts = []; for await (const p of q) parts.push(p);
+    firstTry ||= Date.now();
+    if (Date.now() < firstTry + 1500) return r.writeHead(503).end('gestört'); // erst nicht erreichbar, dann doch
+    const form = await new Response(Buffer.concat(parts), { headers: { 'content-type': q.headers['content-type'] } }).formData();
+    uploaded.push({ ok, url: new URL(q.url, 'http://x'), file: Buffer.from(await form.get('file').arrayBuffer()) });
+    return r.writeHead(ok ? 201 : 401, { 'content-type': 'application/json' }).end('{"id":"i1","activities":[{"id":"i1"}]}');
+  }
   const long = { workout_filename: 'plan.mrc', workout_file_base64: Buffer.from('[COURSE HEADER]\nMINUTES PERCENT\n[END COURSE HEADER]\n[COURSE DATA]\n0 45\n10 70\n10 95\n18 95\n18 50\n22 50\n22 95\n30 95\n30 50\n40 40\n[END COURSE DATA]\n').toString('base64') };
   r.writeHead(ok ? 200 : 401, { 'content-type': 'application/json' }).end(JSON.stringify(!ok ? { status: 401 } : q.url.endsWith('/athlete/0') ? { name: 'Testkonto' } : [
     { id: 1, type: 'VirtualRide', start_date_local: day(0), name: 'Schwelle geplant', ...long }, { id: 2, type: 'Ride', start_date_local: day(2), name: 'Lockere Ausfahrt' }, { id: 3, type: 'Run', start_date_local: day(1), name: 'Lauf', ...long },
@@ -95,5 +104,13 @@ try {
   const copied = /KOPIERT\n([\s\S]*?)\nENDE/.exec(english)[1];
   assert.match(copied, /connection lost[\s\S]*connected again after/); assert.doesNotMatch(copied, /[äöüß„]|\b(Fahrt|Gerät|verbunden|getrennt|nicht|keine)\b/i, 'das Protokoll ist ganz englisch');
   assert.equal(readFileSync(join(fresh, 'sprache.txt'), 'utf8'), 'auto');
+
+  // Geplantes Training fahren, die Fahrt geht von selbst zu intervals.icu
+  await run('teil8', null, { folder: fresh, args: ['--intervals', `http://127.0.0.1:${icu.address().port}`], values: `const KEY = '${KEY}';\n` });
+  assert.equal(uploaded.length, 2, 'jede Fahrt kommt genau einmal an'); assert.ok(uploaded.every((u) => u.ok && u.url.pathname === '/api/v1/athlete/0/activities'));
+  const [auto, byHand] = uploaded.map((u) => ({ query: Object.fromEntries(u.url.searchParams), seconds: readFit(u.file).record.length }));
+  assert.equal(auto.query.paired_event_id, '1', 'dem geplanten Training zugeordnet'); assert.equal(auto.query.name, 'Schwelle geplant'); assert.ok(auto.seconds >= 5);
+  assert.ok(!('paired_event_id' in byHand.query)); assert.ok(byHand.seconds > 0);
+  const states = JSON.parse(readFileSync(join(fresh, 'uploads.json'), 'utf8')).rides; assert.deepEqual(Object.keys(states).sort(), [auto, byHand].map((u) => u.query.external_id).sort()); assert.ok(Object.values(states).every((u) => u.state === 'done'));
   console.log(`\nSelbsttest bestanden. Bilder: ${pictures}`);
 } catch (e) { console.error(`\nSelbsttest FEHLGESCHLAGEN: ${e.message}\nDaten: ${work}`); process.exit(1); }

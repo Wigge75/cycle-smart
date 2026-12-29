@@ -10,6 +10,7 @@ Alles liegt in `~/Library/Application Support/Cycle Smart`, außerhalb der App. 
 | `fahrten/<id>.json` | Kurzfassung für die Liste. Fehlt sie, erzeugt die App sie aus der Fahrt neu |
 | `trainings/<id>.json` | Geladene MRC-Datei im Original, dazu eigener Titel, Schlagworte, Uhrzeit der letzten Änderung und die Profile, denen es gehört |
 | `kalender.json` | Letzter Stand der geplanten Trainings aus intervals.icu. Lässt sich jederzeit neu holen |
+| `uploads.json` | Je Fahrt, ob sie bei intervals.icu angekommen ist, noch wartet oder abgelehnt wurde |
 | `schluessel.json` | Schlüssel für intervals.icu je Profil, unverschlüsselt, Rechte 600 |
 | `sprache.txt` | Gewählte Sprache: `auto`, `de` oder `en`. Fehlt sie, gilt `auto` |
 | `profile.json`, `geraete.json` | Profile und bekannte Geräte |
@@ -42,6 +43,7 @@ Entsteht auf Knopfdruck aus der gespeicherten Fahrt, Code: [fit.ts](../packages/
 - Sportart Radfahren, Unterart Indoor. Ein Datenpunkt je gefahrener Sekunde, fehlende Werte bleiben leer.
 - Jeder Abschnitt des Trainings ist eine Runde, freies Fahren eine einzige. Pausen halten die Uhr an.
 - TSS und Intensitätsfaktor nutzen den FTP zu Beginn der Fahrt. Die App zeigt sie nicht an.
+- Dieselbe Datei geht auch zu intervals.icu, Code: [uploads.ts](../apps/web/src/speicher/uploads.ts).
 - Dieselbe Fahrt ergibt immer dieselbe Datei. Garmin sollte einen zweiten Import daran als doppelt erkennen, das ist noch nicht geprüft.
 
 ## Exportdatei
@@ -52,4 +54,4 @@ Entsteht auf Knopfdruck aus der gespeicherten Fahrt, Code: [fit.ts](../packages/
 2. je Datei `name` und `text`: `profile.json`, eigene Trainings und beendete Fahrten im Original
 3. Ende: `end` mit der Anzahl. Fehlt es, lehnt der Import die Datei ab
 
-Der Import ergänzt nur, was fehlt, und überschreibt keine Fahrt. Schlüssel, Kalender und bekannte Geräte sind nicht enthalten.
+Der Import ergänzt nur, was fehlt, und überschreibt keine Fahrt. Schlüssel, Kalender, der Stand der Uploads und bekannte Geräte sind nicht enthalten.
