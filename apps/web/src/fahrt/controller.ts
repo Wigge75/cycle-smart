@@ -5,6 +5,9 @@ import type { Ride } from '@cycling/core';
 import type { RideRecorder } from '../speicher/archive.ts';
 
 export type Question = 'end' | 'discard' | null;
+export type VoiceCommand = 'up' | 'down' | 'pause' | 'resume';
+/** Ein ausgeführter Sprachbefehl. `limit`: Der Wert war schon an der Grenze. */
+export interface Spoken { command: VoiceCommand; limit: boolean }
 
 export class RideController {
   readonly ride: Ride;
@@ -57,6 +60,15 @@ export class RideController {
     if (!this.ride.free) this.ride.setIntensity(this.ride.intensity + (direction * (big ? 5 : 1)) / 100);
     else this.ride.setFreeWatts(this.ride.freeWatts + direction * (big ? 20 : 5));
     this.changed();
+  }
+  /** Sprachbefehl. `null`, wenn er gerade nicht passt. „Weiter“ beendet nur eine gewollte Pause, sonst genügt Lostreten. */
+  command(command: VoiceCommand): Spoken | null {
+    const { ride } = this;
+    if (this.question || !this.connected || !(command === 'resume' ? ride.has('user') : ride.running)) return null;
+    if (command === 'pause' || command === 'resume') { this.togglePause(); return { command, limit: false }; }
+    const value = () => (ride.free ? ride.freeWatts : ride.intensity), before = value();
+    this.adjust(command === 'up' ? 1 : -1, true);
+    return { command, limit: value() === before };
   }
   ask(question: Question) {
     this.question = question;

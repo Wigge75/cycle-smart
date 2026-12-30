@@ -11,6 +11,7 @@ const PATHS = {
   haken: 'M5 12.500l4.500 4.500L19 7.500',
   suche: 'M11 4.500a6.500 6.500 0 100 13 6.500 6.500 0 000-13M16 16l4.500 4.500',
   laden: 'M12 4v11M7 10.500l5 5 5-5M5 20h14',
+  mikrofon: 'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3M5.500 11a6.500 6.500 0 0013 0M12 17.500V21',
   pause: 'M8 5v14M16 5v14',
 } as const;
 export type IconName = keyof typeof PATHS;

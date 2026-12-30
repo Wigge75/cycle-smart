@@ -67,3 +67,23 @@ test('Seite im Hintergrund vor dem ersten Tritt: Die Fahrt bleibt bereit', () =>
   const ride = new Ride({ workout: null, ftp: 200, maxWatts: 400 }, 0);
   ride.leave(1000); ride.comeBack(9000); assert.ok(ride.has('ready')); ride.measure({ at: 9500, power: 100, cadence: 80 }); assert.ok(ride.running); assert.equal(ride.startedAt, 9500);
 });
+test('Sprachbefehle: gleiche Schritte und Grenzen wie die Knöpfe, sonst wirkungslos', () => {
+  const { sim, c, ride, run } = setup(250);
+  assert.equal(c.command('up'), null, 'vor dem ersten Tritt'); run(20);
+  assert.deepEqual(c.command('up'), { command: 'up', limit: false }); assert.equal(ride.intensity, 1.05);
+  assert.equal(c.command('resume'), null, 'läuft schon'); assert.ok(ride.running);
+  for (let i = 0; i < 5; i++) c.command('up');
+  assert.equal(ride.intensity, 1.3); assert.deepEqual(c.command('up'), { command: 'up', limit: true }); c.command('down'); assert.equal(ride.intensity, 1.25);
+  assert.deepEqual(c.command('pause'), { command: 'pause', limit: false }); assert.ok(ride.has('user'));
+  assert.equal(c.command('pause'), null, 'eine zweite Pause macht nicht weiter'); assert.equal(c.command('up'), null); assert.equal(ride.intensity, 1.25);
+  c.ask('end'); assert.equal(c.command('resume'), null, 'beantwortet keine Rückfrage'); c.ask(null);
+  assert.deepEqual(c.command('resume'), { command: 'resume', limit: false }); run(5); assert.ok(ride.running);
+  sim.pedalling = false; run(10); assert.ok(ride.has('auto')); assert.equal(c.command('resume'), null, 'automatische Pause: lostreten genügt'); sim.pedalling = true; run(5);
+  sim.dropTrainer(5000); assert.equal(c.command('pause'), null, 'Trainer getrennt'); assert.ok(!ride.has('user'));
+});
+test('Sprachbefehle beim freien Fahren: 20 W, höchstens die Wattgrenze', () => {
+  const { c, ride, run } = setup(250, null); run(5);
+  c.command('up'); assert.equal(ride.freeWatts, 170); c.command('down'); assert.equal(ride.freeWatts, 150);
+  for (let i = 0; i < 20; i++) c.command('up');
+  assert.equal(ride.freeWatts, 400); assert.equal(c.command('up')?.limit, true);
+});

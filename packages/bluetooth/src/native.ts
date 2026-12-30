@@ -10,7 +10,10 @@ export interface NativeBridge {
 export type NativeEvent =
   | { type: 'value'; id: string; service: string; characteristic: string; value: string }
   | { type: 'lost'; id: string }
-  | { type: 'found'; id: string; name: string; signal: number; services: string[]; /** Geräteart aus den Herstellerdaten von Zwift. */ zwift?: number };
+  | { type: 'found'; id: string; name: string; signal: number; services: string[]; /** Geräteart aus den Herstellerdaten von Zwift. */ zwift?: number }
+  | { type: 'voice'; command: 'up' | 'down' | 'pause' | 'resume' }
+  /** `null`: hört wieder zu. */
+  | { type: 'voiceState'; problem: string | null };
 
 const uuid = (n: GattId) => (typeof n === 'string' ? n : n.toString(16).padStart(4, '0'));
 const encode = (b: Uint8Array) => btoa(String.fromCharCode(...b));

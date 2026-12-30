@@ -16,6 +16,8 @@ export interface Profile {
   pulseStarts: number[] | null;
   upload: boolean;
   theme: Theme;
+  /** Sprachsteuerung. Fehlt in älteren Profilen, das heißt aus. */
+  voice?: boolean;
 }
 
 export const pulseStarts = (p: Pick<Profile, 'pulseStarts' | 'maxHeartRate'>) => p.pulseStarts ?? zoneStarts(p.maxHeartRate, PULSE_ZONE_LIMITS);

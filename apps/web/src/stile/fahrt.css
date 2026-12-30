@@ -42,6 +42,10 @@
   .neben b{display:block;font-size:var(--zahl-2);line-height:1;font-weight:400;letter-spacing:-.03em;white-space:nowrap}
   .neben small{display:block;font-size:var(--schrift-3);color:var(--neben)}
 
+  /* Rückmeldung auf einen Sprachbefehl, vom Rad aus lesbar */
+  .gesagt{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:var(--rand);pointer-events:none}
+  .gesagt p{background:var(--text);color:var(--grund);border-radius:28px;padding:.35em .7em;font-size:min(6.5vw,11*var(--vh),96px);line-height:1.1;font-weight:600;text-align:center}
+
   .pendel{position:relative;height:40px}
   .pendel::before{content:'';position:absolute;inset:19px 0 auto;height:2px;background:color-mix(in srgb,var(--flaeche),var(--neben) 45%)}
   .pendel::after{content:'';position:absolute;left:44.5%;width:11%;top:17px;height:6px;border-radius:3px;background:var(--neben)}
