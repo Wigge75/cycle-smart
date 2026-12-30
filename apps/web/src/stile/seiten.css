@@ -126,6 +126,7 @@
   .geraet .rat{grid-column:1/-1}
   .belegung{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px 40px;border-top:2px solid var(--flaeche);padding-top:24px}
   .belegung h2{font-size:20px}
+  .tasten{display:flex;flex-wrap:wrap;gap:12px;>p,>div{width:100%}>div{display:grid;gap:8px}}
   .tabelle{grid-column:2;border-collapse:collapse;width:100%}
   .tabelle th{font-weight:500;text-align:left;color:var(--neben);font-size:16px}
   .tabelle td,.tabelle th{padding:5px 12px 5px 0}
@@ -149,13 +150,6 @@
   .wahl span{display:flex;align-items:center;min-height:44px;padding:0 20px;border-radius:22px;font-weight:600}
   .wahl input:checked+span{background:var(--text);color:var(--grund)}
   .wahl input:focus-visible+span{outline:3px solid var(--text);outline-offset:3px}
-  .schalter{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:4px 20px;align-items:center;cursor:pointer}
-  .schalter b{font-weight:500}
-  .schalter input{appearance:none;width:64px;height:36px;border-radius:18px;border:2px solid var(--neben);background:var(--grund);margin:0;position:relative;cursor:pointer}
-  .schalter input::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--neben)}
-  .schalter input:checked{background:var(--text);border-color:var(--text)}
-  .schalter input:checked::after{left:auto;right:4px;background:var(--grund)}
-  .schalter input:focus-visible{border-radius:18px}
   .zonen .start{display:flex;align-items:baseline;gap:8px}
   .zonen .start input{width:76px;min-height:44px;border:0;border-bottom:2px solid var(--neben);border-radius:0;background:none;font-size:22px;padding:0;outline-offset:2px}
   .block{display:flex;flex-direction:column;gap:14px}
@@ -214,7 +208,7 @@
 .seite-neu{justify-content:center;max-width:900px;h1{font-size:40px;font-weight:400;letter-spacing:-.02em}}
 
 /* Leiste des Demo-Modus */
-.leiste{height:var(--leiste);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 clamp(12px,4vw,56px);background:var(--flaeche);color:var(--neben);font-size:14px;white-space:nowrap}
+.leiste{height:var(--leiste);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 clamp(12px,4vw,56px);background:var(--flaeche);color:var(--neben);font-size:14px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .leiste>b{font-weight:600}
 .leiste>span{overflow:hidden;text-overflow:ellipsis}
 .leiste div{display:flex;align-items:center;gap:4px}
@@ -223,3 +217,11 @@
 .leiste button[aria-pressed=true]{background:var(--text);color:var(--grund)}
 .leiste button:disabled{opacity:.45;cursor:default;box-shadow:none}
 @media(max-width:700px){.leiste{gap:4px;padding:0 10px}.leiste button{padding:0 7px;min-width:30px;font-size:13px}.leiste>b{font-size:13px}.leiste div{gap:1px}}
+.schalter{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:4px 20px;align-items:center;cursor:pointer}
+.schalter b{font-weight:500}
+.schalter input{appearance:none;width:64px;height:36px;border-radius:18px;border:2px solid var(--neben);background:var(--grund);margin:0;position:relative;cursor:pointer}
+.schalter input::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--neben)}
+.schalter input:checked{background:var(--text);border-color:var(--text)}
+.schalter input:checked::after{left:auto;right:4px;background:var(--grund)}
+.schalter input:focus-visible{border-radius:18px}
+.tasten .schalter{width:min(100%,520px);margin-top:8px}

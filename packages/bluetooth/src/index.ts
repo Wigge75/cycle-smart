@@ -1,3 +1,4 @@
+export * from './click.ts';
 export * from './devices.ts';
 export * from './gatt.ts';
 export * from './native.ts';

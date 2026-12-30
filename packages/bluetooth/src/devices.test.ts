@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 import { BleHeartRateMonitor, FtmsTrainer } from './devices.ts';
 import { parseBikeData, parseHeartRate, parsePowerRange, parseReply } from './ftms.ts';
-import type { Gatt, GattConnection } from './gatt.ts';
+import type { Gatt, GattConnection, GattId } from './gatt.ts';
 import { SILENCE_MS } from './link.ts';
 import { NativeGatt, type NativeEvent } from './native.ts';
 import type { TrainerData } from './types.ts';
@@ -32,7 +32,7 @@ class FakeKickr implements Gatt {
   broken = false;
   control = false;
   private onLost: (() => void) | null = null;
-  private listeners = new Map<number, (v: DataView) => void>();
+  private listeners = new Map<GattId, (v: DataView) => void>();
   async connect(_id: string, onLost: () => void): Promise<GattConnection> {
     this.attempts++;
     if (!this.reachable) throw new Error('nicht erreichbar');

@@ -1,7 +1,7 @@
-// Simulierter KICKR und Brustgurt samt Fahrer. Rechnet nach Uhr in festen Schritten:
+// Simulierter KICKR, Brustgurt und Klicker samt Fahrer. Rechnet nach Uhr in festen Schritten:
 // `advanceTo` holt beliebig lange Lücken nach und läuft deshalb auch im Zeitraffer richtig.
 import { Emitter } from './emitter.ts';
-import type { ConnectionState, HeartRateData, HeartRateMonitor, Trainer, TrainerData } from './types.ts';
+import type { ConnectionState, HeartRateData, HeartRateMonitor, Remote, Trainer, TrainerData } from './types.ts';
 
 const STEP_MS = 500;
 const CONNECT_MS = 1500;
@@ -76,13 +76,23 @@ class SimulatedHeartRateMonitor extends SimulatedDevice implements HeartRateMoni
   onData(listener: (data: HeartRateData) => void) { return this.data.on(listener); }
 }
 
+class SimulatedRemote extends SimulatedDevice implements Remote {
+  readonly presses = new Emitter<string>();
+  readonly restarting = false;
+  readonly battery = 80;
+  onPress(listener: (key: string) => void) { return this.presses.on(listener); }
+  keepAwake() {}
+}
+
 export class Simulator {
   readonly trainer: Trainer;
   readonly heartRate: HeartRateMonitor;
+  readonly remote: Remote;
   /** Tritt der simulierte Fahrer? */
   pedalling = true;
   private readonly kickr: SimulatedTrainer;
   private readonly belt: SimulatedHeartRateMonitor;
+  private readonly clicker: SimulatedRemote;
   private ftp: number;
   private maxHeartRate: number;
   private at: number;
@@ -96,10 +106,20 @@ export class Simulator {
     this.maxHeartRate = maxHeartRate;
     this.trainer = this.kickr = new SimulatedTrainer('Smart-Trainer', now);
     this.heartRate = this.belt = new SimulatedHeartRateMonitor('Brustgurt', now);
+    this.remote = this.clicker = new SimulatedRemote('Klicker', now);
   }
 
   /** Bricht die Verbindung zum KICKR ab. Sie kommt nach `reconnectAfterMs` von selbst zurück. */
   dropTrainer(reconnectAfterMs: number) { this.kickr.drop(reconnectAfterMs); }
+  /** Der Klicker schläft ein, bis jemand eine Taste drückt. */
+  sleepRemote() { this.clicker.drop(Infinity); }
+  /** Drückt eine Taste am Klicker. Schläft er, wacht er auf und meldet sie nach dem Verbinden. */
+  press(key: string) {
+    if (this.clicker.state === 'connected') return this.clicker.presses.emit(key);
+    if (this.clicker.state !== 'reconnecting') return;
+    const stop = this.clicker.onState((state) => { stop(); if (state === 'connected') this.clicker.presses.emit(key); });
+    void this.clicker.connect().catch(() => {});
+  }
   /** Stellt nach, dass eine andere App den Trainer belegt. */
   get occupied() { return this.kickr.occupied; }
   set occupied(value: boolean) { this.kickr.occupied = value; }
@@ -113,6 +133,7 @@ export class Simulator {
     const s = STEP_MS / 1000, t = at / 1000, towards = (value: number, goal: number, seconds: number) => value + (goal - value) * (1 - Math.exp(-s / seconds));
     this.kickr.step(at);
     this.belt.step(at);
+    this.clicker.step(at);
     // Ohne Ziel tritt der Fahrer locker; mit Ziel folgt die Leistung verzögert wie im ERG-Modus
     this.cadence = towards(this.cadence, this.pedalling ? 90 : 0, this.pedalling ? 0.8 : 0.5);
     if (this.cadence < 15 && !this.pedalling) this.cadence = 0;

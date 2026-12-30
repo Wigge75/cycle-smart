@@ -11,6 +11,12 @@ protocol Backend: AnyObject {
     func shutDown(_ done: @escaping () -> Void)
 }
 
+/// Geräteart aus den Herstellerdaten von Zwift: Firma 0x094A (niedriges Byte zuerst), danach ein Byte. Sonst `nil`.
+func zwiftType(_ data: Data?) -> Int? {
+    guard let b = data.map({ [UInt8]($0) }), b.count >= 3, b[0] == 0x4a, b[1] == 0x09 else { return nil }
+    return Int(b[2])
+}
+
 final class Radio: NSObject, Backend, CBCentralManagerDelegate, CBPeripheralDelegate {
     var emit: ([String: Any]) -> Void = { _ in }
     // Erst beim ersten Zugriff anlegen: Dann fragt macOS nach der Bluetooth-Erlaubnis.
@@ -21,10 +27,10 @@ final class Radio: NSObject, Backend, CBCentralManagerDelegate, CBPeripheralDele
     private var pending: [String: [Reply]] = [:]
     private var characteristics: [String: CBCharacteristic] = [:]
     private var exits: [String: (CBCharacteristic, [Data])] = [:]
-    private var scanning = false, found: [String: String] = [:]
+    private var scanning = false, found: [String: String] = [:], zwift: [String: Int] = [:]
     private var closing: [() -> Void]?
 
-    static let services = ["1826", "1818", "180D"].map { CBUUID(string: $0) }
+    static let services = ["1826", "1818", "180D", "FC82"].map { CBUUID(string: $0) }
 
     // MARK: Aufrufe der Oberfläche
 
@@ -61,6 +67,8 @@ final class Radio: NSObject, Backend, CBCentralManagerDelegate, CBPeripheralDele
                 case "read": wait("\(key)|read", reply); p.readValue(for: c)
                 case "write":
                     guard let v = Data(base64Encoded: a["value"] as? String ?? "") else { return reply(nil, "ungültige Daten") }
+                    // Der Klicker nimmt Befehle nur ohne Bestätigung an
+                    guard c.properties.contains(.write) else { p.writeValue(v, for: c, type: .withoutResponse); return reply(true, nil) }
                     wait("\(key)|write", reply); p.writeValue(v, for: c, type: .withResponse)
                 case "onExit":
                     exits[id] = (c, (a["values"] as? [String] ?? []).compactMap { Data(base64Encoded: $0) }); reply(true, nil)
@@ -154,15 +162,19 @@ final class Radio: NSObject, Backend, CBCentralManagerDelegate, CBPeripheralDele
     }
     func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral, advertisementData ad: [String: Any], rssi: NSNumber) {
         let services = (ad[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []).map { $0.uuidString.lowercased() }
+        // Gemerkt, weil nicht jede Werbung die Herstellerdaten enthält
+        if let type = zwiftType(ad[CBAdvertisementDataManufacturerDataKey] as? Data) { zwift[p.identifier.uuidString] = type }
         report(p, ad[CBAdvertisementDataLocalNameKey] as? String ?? p.name ?? "", services, rssi.intValue)
     }
     /// Meldet jedes Gerät einmal, und noch einmal, wenn Name oder Dienste dazukommen.
     private func report(_ p: CBPeripheral, _ name: String, _ services: [String], _ signal: Int) {
         guard scanning, !(name.isEmpty && services.isEmpty) else { return }
-        let id = p.identifier.uuidString, mark = "\(name)|\(services.sorted().joined(separator: ","))"
+        let id = p.identifier.uuidString, type = zwift[id], mark = "\(name)|\(services.sorted().joined(separator: ","))|\(type ?? -1)"
         if found[id] == mark { return }
         found[id] = mark; known[id] = known[id] ?? p; known[id]!.delegate = self
-        emit(["type": "found", "id": id, "name": name, "signal": signal, "services": services])
+        var e: [String: Any] = ["type": "found", "id": id, "name": name, "signal": signal, "services": services]
+        if let type { e["zwift"] = type }
+        emit(e)
     }
 
     // MARK: Verbindung
