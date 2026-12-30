@@ -11,6 +11,7 @@ Kostenlose Mac-App für Indoor-Cycling mit einem Smart-Trainer. Sie steuert den 
 ## Was die App kann
 
 - **Fahren:** nach Trainingsplan oder frei mit gewählter Wattzahl. Die Intensität lässt sich während der Fahrt ändern.
+- **Fernbedienung:** Intensität oder Zielwatt mit einem Zwift Click v2 am Lenker ändern, siehe [Zwift Click](#zwift-click).
 - **Trainings:** 15 Beispiele sind dabei, eigene lädst du als MRC-Dateien, auch ganze Ordner auf einmal.
 - **Sicher gespeichert:** Jede Sekunde landet sofort auf der Festplatte. Eine unterbrochene Fahrt kannst du fortsetzen, speichern oder verwerfen.
 - **Kalender:** geplante Radtrainings der nächsten zwei Wochen aus intervals.icu, mit deinem eigenen API-Schlüssel.
@@ -31,6 +32,17 @@ Getestet mit einem Wahoo KICKR CORE 2 und einem Brustgurt Garmin HRM-Dual, bishe
 - Die FIT-Datei lässt sich bei Garmin Connect importieren, und geplante Trainings aus intervals.icu erscheinen.
 
 Bisher nur mit simulierten Geräten geprüft: eine Fahrt fortsetzen, nachdem die App beendet wurde oder abgestürzt ist. Andere Trainer mit dem Bluetooth-Standard FTMS könnten funktionieren, sind aber nicht geprüft.
+
+### Zwift Click
+
+Du brauchst ihn nicht zum Fahren. Es geht nur der **rechte** Klicker des Zwift Click v2, der mit A, B, Y, Z und Plus. Der linke braucht laut anderen Projekten regelmäßig eine Freischaltung durch Zwift. Die App warnt beim Suchen, wenn sich ein Klicker als der linke meldet.
+
+- **Einrichten:** Such unter „Geräte“ den Klicker und drück dabei eine Taste, damit er aufwacht.
+- **Tasten:** A geht hoch, Z runter, beides änderbar. Ein Druck ändert im Training 1 %, beim freien Fahren 5 W. Halten zählt einmal.
+- **Schlaf:** Rund eine Minute nach dem letzten Druck schläft er ein, die Fahrt läuft normal weiter. Zum Wecken hältst du eine Taste etwa 4 Sekunden.
+- **Wachhalten (experimentell):** Auf Wunsch startet die App ihn während der Fahrt nach 45 Sekunden ohne Druck neu. Er ist dann ein paar Sekunden weg. Der Befehl ist nicht offiziell dokumentiert, deshalb ist das zuerst ausgeschaltet.
+
+**Teststand:** Mit einem echten Zwift Click v2 in einem kurzen Test geprüft: Suchen samt Warnung vor dem linken Klicker, Tasten, Einschlafen, Wecken und Wachhalten. Eine lange Fahrt damit steht noch aus.
 
 ## Installieren
 
@@ -78,10 +90,10 @@ npm run mac-app-installieren
 | [apps/mac](apps/mac/Sources/main.swift) | Mac-App in Swift: Fenster, Bluetooth, Dateien |
 | [apps/web](apps/web/src/App.tsx) | Oberfläche und Fahrtsteuerung |
 | [packages/core](packages/core/src/index.ts) | Trainings, Ablauf der Fahrt, Kennzahlen, FIT-Datei |
-| [packages/bluetooth](packages/bluetooth/src/types.ts) | Trainer und Brustgurt, Neuverbinden, Simulator |
+| [packages/bluetooth](packages/bluetooth/src/types.ts) | Trainer, Brustgurt und Klicker, Neuverbinden, Simulator |
 
 Kommentare im Code sind deutsch. Texte der Oberfläche stehen auf Deutsch im Code, die englischen dazu in [en.ts](apps/web/src/app/en.ts). Fehlt einer, melden es Typprüfung und Tests.
 
 ## Lizenz
 
-[MIT](LICENSE) für den Code dieses Projekts. Mitgelieferte Pakete behalten ihre eigene Lizenz: React (MIT) und die Schrift Hanken Grotesk (OFL 1.1), siehe [Lizenztexte](apps/web/public/THIRD-PARTY-LICENSES.txt). Die FIT-Dateien schreibt eigener Code. Cycle Smart gehört nicht zu Wahoo, Garmin oder intervals.icu.
+[MIT](LICENSE) für den Code dieses Projekts. Mitgelieferte Pakete behalten ihre eigene Lizenz: React (MIT) und die Schrift Hanken Grotesk (OFL 1.1), siehe [Lizenztexte](apps/web/public/THIRD-PARTY-LICENSES.txt). Die FIT-Dateien schreibt eigener Code. Cycle Smart gehört nicht zu Zwift, Wahoo, Garmin oder intervals.icu und wird von ihnen nicht unterstützt.

@@ -30,12 +30,12 @@ cat > "$C/Info.plist" <<P
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.healthcare-fitness</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSBluetoothAlwaysUsageDescription</key><string>Connects your smart trainer and chest strap for your workout.</string>
+<key>NSBluetoothAlwaysUsageDescription</key><string>Connects your smart trainer, chest strap and clicker for your workout.</string>
 </dict></plist>
 P
 mkdir "$C/Resources/de.lproj" "$C/Resources/en.lproj"
-echo 'NSBluetoothAlwaysUsageDescription = "Verbindet Smart-Trainer und Brustgurt für dein Training.";' > "$C/Resources/de.lproj/InfoPlist.strings"
-echo 'NSBluetoothAlwaysUsageDescription = "Connects your smart trainer and chest strap for your workout.";' > "$C/Resources/en.lproj/InfoPlist.strings"
+echo 'NSBluetoothAlwaysUsageDescription = "Verbindet Smart-Trainer, Brustgurt und Klicker für dein Training.";' > "$C/Resources/de.lproj/InfoPlist.strings"
+echo 'NSBluetoothAlwaysUsageDescription = "Connects your smart trainer, chest strap and clicker for your workout.";' > "$C/Resources/en.lproj/InfoPlist.strings"
 # Ohne Apple-Konto signiert. Die feste Anforderung sorgt dafür, dass macOS die Bluetooth-Erlaubnis nach einem Neubau behält.
 codesign --force --sign - --identifier "$ID" -r="designated => identifier \"$ID\"" "$NEW"
 codesign --verify --strict "$NEW"

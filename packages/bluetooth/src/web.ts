@@ -1,7 +1,7 @@
 // Funk im Browser, geprüft mit Bluefy auf dem iPad. Der Browser zeigt seine eigene Geräteliste und verlangt dafür jedes Mal einen Tipp.
 // Er vergisst die Auswahl beim Neuladen, deshalb kennt diese Klasse nur Geräte, die seitdem ausgewählt wurden.
 import { SERVICE } from './ftms.ts';
-import type { DeviceKind, Gatt, GattConnection, KnownDevice } from './gatt.ts';
+import type { DeviceKind, Gatt, GattConnection, GattId, KnownDevice } from './gatt.ts';
 import { UnusableError } from './link.ts';
 
 // TypeScript kennt Web Bluetooth nicht. Hier steht nur, was die App benutzt.
@@ -12,15 +12,17 @@ interface WebCharacteristic extends EventTarget {
   writeValueWithResponse?(value: Uint8Array): Promise<void>;
   writeValue?(value: Uint8Array): Promise<void>;
 }
-interface WebService { getCharacteristic(id: number): Promise<WebCharacteristic> }
+interface WebService { getCharacteristic(id: GattId): Promise<WebCharacteristic> }
 interface WebDevice extends EventTarget {
   readonly id: string;
   readonly name?: string;
-  readonly gatt: { connect(): Promise<{ getPrimaryService(id: number): Promise<WebService> }>; disconnect(): void };
+  readonly gatt: { connect(): Promise<{ getPrimaryService(id: GattId): Promise<WebService> }>; disconnect(): void };
 }
 export interface WebBluetooth { requestDevice(options: { filters: { services: number[] }[] }): Promise<WebDevice> }
 
-const SEARCH: Record<DeviceKind, number> = { trainer: SERVICE.fitnessMachine, heartRate: SERVICE.heartRate };
+/** Den Klicker gibt es nur in der Mac-App. */
+export type WebDeviceKind = Exclude<DeviceKind, 'remote'>;
+const SEARCH: Record<WebDeviceKind, number> = { trainer: SERVICE.fitnessMachine, heartRate: SERVICE.heartRate };
 const LOST = 'gattserverdisconnected', VALUE = 'characteristicvaluechanged';
 /** Endet die Auswahl schneller, hat nicht der Mensch abgebrochen, sondern der Browser abgelehnt. */
 const INSTANT_MS = 1000;
@@ -42,7 +44,7 @@ export class WebGatt implements Gatt {
   has(id: string) { return this.devices.has(id); }
 
   /** Zeigt die Geräteliste des Browsers. Direkt beim Tippen aufrufen. `null`: nichts ausgewählt. */
-  async pick(kind: DeviceKind): Promise<KnownDevice | null> {
+  async pick(kind: WebDeviceKind): Promise<KnownDevice | null> {
     const bluetooth = this.bluetooth(), from = Date.now();
     if (!bluetooth) throw new Error('Dieser Browser kann kein Bluetooth');
     try {
@@ -76,8 +78,8 @@ export class WebGatt implements Gatt {
     }
     // Am Wort „fehlt“ erkennt devices.ts ein Gerät, das nicht passt. Andere Fehler sind Funkprobleme
     const missing = (what: string) => (e: unknown) => { throw new Error((e as Error | null)?.name === 'NotFoundError' ? `${what} fehlt` : `${what} nicht lesbar (${reason(e)})`); };
-    const services = new Map<number, WebService>(), characteristics = new Map<string, WebCharacteristic>();
-    const find = async (s: number, c: number) => {
+    const services = new Map<GattId, WebService>(), characteristics = new Map<string, WebCharacteristic>();
+    const find = async (s: GattId, c: GattId) => {
       const key = `${s}/${c}`, known = characteristics.get(key);
       if (known) return known;
       const service = services.get(s) ?? await server.getPrimaryService(s).catch(missing('Dienst'));

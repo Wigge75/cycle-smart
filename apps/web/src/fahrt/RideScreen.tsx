@@ -4,7 +4,7 @@ import { powerZone, pulseZone, ZONE_NAMES } from '@cycling/core';
 import { useApp } from '../app/context.ts';
 import { clockText, km, kmh } from '../app/format.ts';
 import { pulseStarts } from '../app/profiles.ts';
-import { realDevices, useConnection, usePicker } from '../app/devices.ts';
+import { devices, onRemoteStep, realDevices, useConnection, usePicker, useRemoteInfo, useRemoteKeys } from '../app/devices.ts';
 import { screenLock, stopsWhenHidden } from '../app/platform.ts';
 import { Icon } from '../bausteine/Icon.tsx';
 import { StepButton } from '../bausteine/StepButton.tsx';
@@ -19,7 +19,10 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
   useSyncExternalStore(c.subscribe, c.getVersion);
   const { profile, dark, updateProfile } = useApp();
   const belt = useConnection(c.heartRate);
+  const remote = useConnection(devices.remote), { restarting } = useRemoteInfo(), { awake } = useRemoteKeys(), keepRemote = awake && c.ride.running;
+  useEffect(() => { devices.remote.keepAwake(keepRemote); return () => devices.remote.keepAwake(false); }, [keepRemote]);
   useKeys(c);
+  useEffect(() => onRemoteStep((direction) => c.adjust(direction)), [c]);
   // Im Browser muss man die Geräte nach dem Neuladen einmal antippen, auch mitten in einer offenen Fahrt
   const chooser = realDevices?.chooser ?? false, kickrList = usePicker('trainer'), beltList = usePicker('heartRate');
 
@@ -65,6 +68,7 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
             {c.connected ? <span><i />{t('Trainer')}</span> : <span className="weg"><i />{t('Trainer getrennt')}</span>}
             {belt === 'connected' ? <span><i />{t('Brustgurt')}</span>
               : pickBelt ? <button type="button" onClick={beltList.pick}>{t('Brustgurt verbinden')}</button> : <span>{t('Ohne Brustgurt')}</span>}
+            {!lost && remote !== 'disconnected' && (remote === 'connected' || restarting ? <span><i />{t('Klicker')}</span> : <span>{t('Klicker schläft')}</span>)}
           </div></div>
           <button className="rund" type="button" aria-label={dark ? t('Helle Ansicht') : t('Dunkle Ansicht')} onClick={() => updateProfile({ theme: dark ? 'hell' : 'dunkel' })}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.5" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" /></svg>

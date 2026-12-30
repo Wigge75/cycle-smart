@@ -1,0 +1,76 @@
+# Prüft jeden Pull Request und baut dabei das DMG zur Probe.
+# Nach dem Merge auf main entsteht daraus ein Release-Entwurf, sofern es die Version aus der package.json noch nicht gibt.
+# Veröffentlicht wird immer von Hand. Der Selbsttest der Mac-App läuft hier nicht, er gehört vor das Hochladen (AGENTS.md).
+name: Prüfen und Release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  bauen:
+    name: Prüfen und DMG bauen
+    runs-on: macos-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - id: version
+        name: Version lesen, die Notizen müssen dazu passen
+        run: |
+          VERSION="$(node -p 'require("./package.json").version')"
+          head -1 docs/release-notizen.md | grep -qxF "<!-- $VERSION -->" || { echo "::error::docs/release-notizen.md gehört nicht zu Version $VERSION. Bitte Notizen anpassen und die erste Zeile ändern."; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run mac-app-dmg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dmg
+          path: apps/mac/build/Cycle-Smart-*.dmg
+          if-no-files-found: error
+          retention-days: 7
+
+  entwurf:
+    name: Release-Entwurf anlegen
+    needs: bauen
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.bauen.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dmg
+          path: dmg
+      - name: Entwurf anlegen oder erneuern, Veröffentlichtes nie ändern
+        run: |
+          TAG="v$VERSION"
+          STATE="$(gh release list --limit 100 --json tagName,isDraft --jq ".[] | select(.tagName == \"$TAG\") | .isDraft")"
+          if [ "$STATE" = false ]; then echo "$TAG ist schon veröffentlicht. Für ein neues Release die Version in der package.json erhöhen." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          if [ "$STATE" = true ]; then
+            gh release upload "$TAG" dmg/*.dmg --clobber
+            gh release edit "$TAG" --target "$GITHUB_SHA"
+          else
+            gh release create "$TAG" dmg/*.dmg --draft --target "$GITHUB_SHA" --title "Cycle Smart $VERSION" --notes-file docs/release-notizen.md
+          fi
+          echo "Entwurf für $TAG ist bereit: https://github.com/$GH_REPO/releases" >> "$GITHUB_STEP_SUMMARY"

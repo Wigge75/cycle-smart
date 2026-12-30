@@ -13,7 +13,7 @@ Alles liegt in `~/Library/Application Support/Cycle Smart`, außerhalb der App. 
 | `uploads.json` | Je Fahrt, ob sie bei intervals.icu angekommen ist, noch wartet oder abgelehnt wurde |
 | `schluessel.json` | Schlüssel für intervals.icu je Profil, unverschlüsselt, Rechte 600 |
 | `sprache.txt` | Gewählte Sprache: `auto`, `de` oder `en`. Fehlt sie, gilt `auto` |
-| `profile.json`, `geraete.json` | Profile und bekannte Geräte |
+| `profile.json`, `geraete.json` | Profile und bekannte Geräte, dazu die Tasten des Klickers |
 
 ## Zeilen einer Fahrt
 

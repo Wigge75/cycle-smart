@@ -19,3 +19,7 @@ Eine kostenlose, quelloffene App für alle mit einem Smart-Trainer, nicht nur f�
 ## Prüfen
 - Während der Arbeit nur prüfen, was zur Änderung passt: bei Texten und kleinen Anpassungen `npm run typecheck` und der betroffene Test, etwa `node --test apps/web/src/app/i18n.test.ts`.
 - Alles prüfen erst vor dem Hochladen zu GitHub: `npm run typecheck`, `npm test` und `npm run mac-app-selbsttest` (rund 2 Minuten).
+
+## Release
+- Für ein neues Release die Version in der `package.json` erhöhen und [docs/release-notizen.md](docs/release-notizen.md) anpassen, Englisch und Deutsch, mit der Version in der ersten Zeile.
+- Nach dem Merge auf `main` baut GitHub das DMG und legt einen Release-Entwurf an. Veröffentlicht wird von Hand. Ohne neue Version ändert sich kein Release.
