@@ -3,7 +3,7 @@
 # Fahrten, Profile und Trainings liegen nicht in der App und bleiben erhalten.
 set -euo pipefail
 cd "$(dirname "$0")"
-NAME="Cycle Smart"; ID="io.github.wigge75.cycle-smart"
+NAME="${APP_NAME:-Cycle Smart}"; ID="${APP_ID:-io.github.wigge75.cycle-smart}" # wie in bauen.sh
 TARGET="/Applications/$NAME.app"; NEW="/Applications/.$NAME.neu.app"; OLD="/Applications/.$NAME.alt.app"
 running() { if pgrep -f "/$NAME.app/Contents/MacOS/" >/dev/null; then echo "Die App ist offen. Bitte erst beenden (Cmd + Q), dann neu installieren."; exit 1; fi; }
 running

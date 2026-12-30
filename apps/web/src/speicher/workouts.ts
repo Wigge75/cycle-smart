@@ -4,8 +4,9 @@ import { fileTitle, mrcId, parseMrc } from '@cycling/core';
 import type { FileStore } from './store.ts';
 
 export const OWN = 'Eigene';
-/** `title` `null`: Der Dateiname ist der Titel, nicht die DESCRIPTION. Dort steht oft der Aufbau. */
-export interface StoredWorkout { id: string; fileName: string; text: string; title: string | null; tags: string[]; changedAt: number; profiles: string[] }
+/** Ein Training, wie es zwischen Geräten wandert. `title` `null`: Der Dateiname ist der Titel, nicht die DESCRIPTION. Dort steht oft der Aufbau. */
+export interface SyncedWorkout { id: string; fileName: string; text: string; title: string | null; tags: string[]; changedAt: number }
+export interface StoredWorkout extends SyncedWorkout { profiles: string[] }
 /** Eine gewählte Datei. `path`: Ordner innerhalb der Auswahl, daraus werden Schlagworte. */
 export interface ChosenFile { name: string; path: string; text: () => Promise<string> }
 export interface ImportResult {
@@ -98,5 +99,24 @@ export class WorkoutStore {
     const name = title.trim().slice(0, 200), own = !name || name === parseStored({ ...old, title: null }).name ? null : name;
     await this.write({ ...old, title: own, tags: cleanTags(tags), changedAt: this.now() });
     this.changed();
+  }
+  /** Trainings von einem anderen Gerät, die neuere Fassung gilt. Nur eine Kennung heißt: Der Inhalt ist schon hier und gehört jetzt auch zu diesem Profil. */
+  async receive(profileId: string, list: (SyncedWorkout | string)[]) {
+    if (!list.length) return;
+    try {
+      for (const item of list) {
+        const id = typeof item === 'string' ? item : item.id, old = this.all.get(id), profiles = [...new Set([...(old?.profiles ?? []), profileId])];
+        if (typeof item !== 'string' && (mrcId(item.text) !== id || !/^eigen-[0-9a-f]{16}$/.test(id))) continue;
+        const base = typeof item === 'string' || (old && old.changedAt >= item.changedAt) ? old : item;
+        if (base) await this.write({ id, fileName: base.fileName, text: base.text, title: base.title, tags: base.tags, changedAt: base.changedAt, profiles });
+      }
+    } finally { this.changed(); }
+  }
+  /** Die Gegenseite kürzt Uhrzeiten aus der Zukunft. Ohne diese Übernahme schickte die App dieselbe Änderung immer wieder. */
+  async confirm(saved: { id: string; changedAt: number }[], sent: SyncedWorkout[]) {
+    for (const { id, changedAt } of saved) {
+      const w = this.all.get(id);
+      if (w && changedAt < w.changedAt && w.changedAt === sent.find((s) => s.id === id)?.changedAt) await this.write({ ...w, changedAt });
+    }
   }
 }

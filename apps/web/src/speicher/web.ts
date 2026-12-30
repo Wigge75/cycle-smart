@@ -12,7 +12,7 @@ const result = <T>(request: IDBRequest<T>) => new Promise<T>((done, fail) => { r
 export class WebStore implements FileStore {
   private readonly name: string;
   private db: Promise<IDBDatabase> | null = null;
-  constructor(name = 'cycle-smart') { this.name = name; }
+  constructor(name: string) { this.name = name; }
 
   private open() {
     return this.db ??= new Promise<IDBDatabase>((done, fail) => {

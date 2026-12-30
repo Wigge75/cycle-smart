@@ -3,6 +3,7 @@
 // Nicht enthalten: Schlüssel für intervals.icu und bekannte Geräte, denn deren Kennungen gelten nur auf einem Mac.
 import { mrcId, NewerVersionError, readJournal } from '@cycling/core';
 import type { Profile } from '../app/profiles.ts';
+import { zusatz } from '../app/zusatz.ts';
 import { readDocument, type FileStore } from './store.ts';
 import { parseStored } from './workouts.ts';
 
@@ -50,7 +51,7 @@ export async function exportAll(store: FileStore, now = Date.now()): Promise<Exp
   const bytes = await through(lines(), new CompressionStream('gzip'));
   return { bytes, rides, workouts, skipped };
 }
-export const exportName = (now = new Date()) => `Cycle Smart ${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.json.gz`;
+export const exportName = (now = new Date()) => `${zusatz.name} ${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.json.gz`;
 
 /** Liest und prüft die ganze Datei, bevor sich etwas ändert. */
 async function unpack(bytes: Uint8Array): Promise<Line[]> {

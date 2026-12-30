@@ -3,13 +3,17 @@
 # Aufruf über "npm run mac-app". Fahrten liegen nicht im Programmpaket und bleiben beim Neubau erhalten.
 set -euo pipefail
 cd "$(dirname "$0")"
-NAME="Cycle Smart"; ID="io.github.wigge75.cycle-smart"
-VERSION="$(node -p 'require("../../package.json").version')"
+# Apps, die auf dieser aufbauen, setzen APP_NAME, APP_ID, APP_NUMBER und ZUSATZ_MAC. Von Name und Kennung hängen Datenordner und Erlaubnisse ab.
+NAME="${APP_NAME:-Cycle Smart}"; ID="${APP_ID:-io.github.wigge75.cycle-smart}"
+VERSION="${APP_NUMBER:-$(node -p 'require("../../package.json").version')}"
+# ZUSATZ_MAC: Ordner mit Swift-Dateien, die Sources/Zusatz.swift ersetzen
+SOURCES=(); for f in Sources/*.swift; do if [ -z "${ZUSATZ_MAC:-}" ] || [ "$f" != Sources/Zusatz.swift ]; then SOURCES+=("$f"); fi; done
+if [ -n "${ZUSATZ_MAC:-}" ]; then SOURCES+=("$ZUSATZ_MAC"/*.swift); fi
 WEB="../web/dist"; [ -f "$WEB/index.html" ] || { echo "Erst die Oberfläche bauen: npm run build"; exit 1; }
 if pgrep -f "$PWD/build/$NAME.app/Contents/MacOS/" >/dev/null; then echo "Die App ist offen. Bitte erst beenden (Cmd + Q), dann neu bauen."; exit 1; fi
 NEW="build/neu/$NAME.app"; C="$NEW/Contents"
 rm -rf build/neu; mkdir -p "$C/MacOS" "$C/Resources"
-swiftc -swift-version 5 -O -target arm64-apple-macosx14.0 Sources/*.swift -o "$C/MacOS/$NAME"
+swiftc -swift-version 5 -O -target arm64-apple-macosx14.0 "${SOURCES[@]}" -o "$C/MacOS/$NAME"
 cp -R "$WEB" "$C/Resources/web"
 cp ../../LICENSE ../web/public/THIRD-PARTY-LICENSES.txt "$C/Resources/"
 swift Icon.swift ../web/public/icon.svg build/neu/App.iconset

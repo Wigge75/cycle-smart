@@ -3,6 +3,7 @@ import { PULSE_ZONE_LIMITS, zoneStarts, type Rider } from '@cycling/core';
 import { log } from '../speicher/protocol.ts';
 import { readDocument } from '../speicher/store.ts';
 import { demo, store } from './platform.ts';
+import { zusatz } from './zusatz.ts';
 
 export type Theme = 'hell' | 'dunkel' | 'geraet';
 export interface Profile {
@@ -18,6 +19,8 @@ export interface Profile {
   theme: Theme;
   /** Sprachsteuerung. Fehlt in älteren Profilen, das heißt aus. */
   voice?: boolean;
+  /** Uhrzeit der letzten Änderung. Fehlt in älteren Profilen. */
+  changedAt?: number;
 }
 
 export const pulseStarts = (p: Pick<Profile, 'pulseStarts' | 'maxHeartRate'>) => p.pulseStarts ?? zoneStarts(p.maxHeartRate, PULSE_ZONE_LIMITS);
@@ -27,7 +30,7 @@ const EXAMPLES: Profile[] = [
   { id: 'mia', name: 'Mia Beispiel', ftp: 190, maxHeartRate: 189, weight: 62, maxWatts: 300, pulseStarts: null, upload: true, theme: 'geraet' },
 ];
 
-const KEY = 'cycle-smart-prototyp-profile';
+const KEY = `${zusatz.prefix}-prototyp-profile`;
 
 const FILE = 'profile.json';
 interface ProfileFile { version: 1; profiles: Profile[] }
@@ -44,11 +47,11 @@ export function saveProfiles(profiles: Profile[]) {
   try { localStorage.setItem(KEY, JSON.stringify(profiles)); } catch { /* privates Fenster: gilt dann nur bis zum Neuladen */ }
 }
 
-export const newProfile = (p: Pick<Profile, 'name' | 'ftp' | 'maxHeartRate' | 'weight' | 'maxWatts'>): Profile => ({ ...p, id: `p${Date.now().toString(36)}`, pulseStarts: null, upload: false, theme: 'geraet' });
+export const newProfile = (p: Pick<Profile, 'name' | 'ftp' | 'maxHeartRate' | 'weight' | 'maxWatts'>): Profile => ({ ...p, changedAt: Date.now(), id: `p${Date.now().toString(36)}`, pulseStarts: null, upload: false, theme: 'geraet' });
 /** Werte, die mit der Fahrt gespeichert werden. */
 export const riderOf = ({ id, name, ftp, maxHeartRate, weight, maxWatts, pulseStarts: starts }: Profile): Rider => ({ id, name, ftp, maxHeartRate, weight, maxWatts, pulseStarts: starts });
 
-const CURRENT = demo ? 'cycle-smart-prototyp-aktuell' : 'cycle-smart-aktuell';
+const CURRENT = `${zusatz.prefix}-${demo ? 'prototyp-' : ''}aktuell`;
 /** Gewähltes Profil, gemerkt für diesen Tab. */
 export function rememberedProfile(): string | null {
   try { return sessionStorage.getItem(CURRENT); } catch { return null; }

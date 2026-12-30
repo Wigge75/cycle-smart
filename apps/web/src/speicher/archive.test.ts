@@ -84,3 +84,11 @@ test('Verwerfen löscht, Beenden ohne Fortsetzen speichert, Unlesbares bleibt li
 test('Beschädigtes Dokument wird beiseitegelegt', async () => {
   const s = new MemoryStore(); await s.write('profile.json', '{'); assert.equal(await readDocument(s, 'profile.json'), null); assert.equal(await s.read('profile.json.defekt'), '{');
 });
+test('Fahrt von einem anderen Gerät: nur vollständig, nur für dieses Profil, nie über eine vorhandene', async () => {
+  const from = setup(), c = from.start(); await from.drive(c, 10); const open = from.text(); await c.recorder!.finish(c.ride, from.now); const text = from.text();
+  const { archive, store } = setup();
+  for (const [id, rider, content] of [['f1', 'p', open], ['f1', 'p', ''], ['f2', 'p', text], ['f1', 'q', text]] as const) await assert.rejects(archive.receive(id, rider, content), /nicht vollständig/);
+  assert.equal(store.files.size, 0); assert.equal(await archive.has('f1'), false);
+  assert.equal((await archive.receive('f1', 'p', text))!.seconds, c.ride.points.length); assert.equal(store.files.get('fahrten/f1.jsonl'), text); assert.equal((await archive.load()).finished.length, 1);
+  store.files.set('fahrten/f1.jsonl', 'eigener Inhalt\n'); assert.equal(await archive.receive('f1', 'p', text), null); assert.equal(store.files.get('fahrten/f1.jsonl'), 'eigener Inhalt\n');
+});

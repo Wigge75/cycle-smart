@@ -5,6 +5,7 @@ import { withComma } from '../app/format.ts';
 import { label, languageChoice, t, type LanguageChoice } from '../app/i18n.ts';
 import { demo, intervals, switchLanguage } from '../app/platform.ts';
 import type { Theme } from '../app/profiles.ts';
+import { seiten } from '../app/zusatzSeiten.tsx';
 import { Icon } from '../bausteine/Icon.tsx';
 import { Page } from '../bausteine/Page.tsx';
 import { canListen } from '../app/voice.ts';
@@ -100,7 +101,7 @@ export function ProfilePage() {
             <div className="wahl">{THEMES.map(([v, label]) => <label key={v}><input type="radio" name="thema" checked={profile.theme === v} onChange={() => updateProfile({ theme: v })} /><span>{label}</span></label>)}</div></fieldset>
           <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}><legend style={{ padding: 0, fontSize: 20, fontWeight: 500 }}>{t('Sprache')}</legend>
             <div className="wahl">{LANGUAGES.map(([v, name]) => <label key={v}><input type="radio" name="sprache" checked={languageChoice === v} onChange={() => { if (unsaved) setNote(t('Bitte erst speichern')); else void switchLanguage(v); /* lädt neu, Eingaben gingen verloren */ }} /><span>{name}</span></label>)}</div></fieldset>
-          {intervals && <IntervalsSection key={profile.id} intervals={intervals} />}
+          {!demo && seiten.ProfileSections ? <seiten.ProfileSections key={profile.id} /> : intervals && <IntervalsSection key={profile.id} intervals={intervals} />}
           {canListen && <VoiceSection key={`stimme-${profile.id}`} />}
           {!demo && <DataSection />}
         </div>

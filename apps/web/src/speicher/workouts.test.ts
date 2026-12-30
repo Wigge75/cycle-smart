@@ -34,3 +34,17 @@ test('Jedes Profil hat seine eigene Bibliothek', async () => {
   assert.equal(w.of('pb').length, 0); assert.equal((await w.import([mrc('Eins.mrc', 50)], 'pb')).added.length, 1);
   const later = new WorkoutStore(store); await later.load(['pa', 'pb']); assert.deepEqual([later.of('pa').length, later.of('pb').length], [2, 1]);
 });
+
+test('Trainings von einem anderen Gerät: Die neuere Fassung gilt, falsche Kennungen bleiben draußen', async () => {
+  const from = new WorkoutStore(new MemoryStore(), () => 50); await from.import([mrc('A_SP50.mrc', 90)], 'pa');
+  const { profiles: _, ...sent } = from.of('pa')[0]!, { id } = sent, here = new WorkoutStore(new MemoryStore(), () => 1000);
+  await here.receive('pa', [sent, { ...sent, id: 'eigen-0000000000000000' }, { ...sent, id: '../profile' }]); assert.deepEqual(here.of('pa').map((w) => [w.id, w.changedAt]), [[id, 50]]);
+  await here.receive('pa', [{ ...sent, title: 'Neuer', changedAt: 60 }]); await here.receive('pa', [{ ...sent, title: 'Älter', changedAt: 55 }]); assert.equal(here.get(id)!.title, 'Neuer');
+  await here.receive('pb', [id, 'eigen-ffffffffffffffff']); assert.deepEqual(here.get(id)!.profiles, ['pa', 'pb']); assert.equal(here.of('pb').length, 1);
+});
+test('Bestätigung mit gekürzter Uhrzeit: übernommen, außer hier wurde inzwischen geändert', async () => {
+  let now = 500; const w = new WorkoutStore(new MemoryStore(), () => now); await w.import([mrc('A_SP50.mrc', 90)], 'pa');
+  const sent = w.of('pa'), id = sent[0]!.id;
+  await w.confirm([{ id, changedAt: 400 }], sent); assert.equal(w.get(id)!.changedAt, 400);
+  now = 900; await w.edit(id, 'Anders', []); await w.confirm([{ id, changedAt: 300 }], sent); assert.equal(w.get(id)!.changedAt, 900);
+});
