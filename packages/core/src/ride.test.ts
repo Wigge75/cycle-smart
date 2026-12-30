@@ -15,7 +15,7 @@ function setup(options: Partial<RideOptions> = {}) {
     for (const end = now + seconds * 1000; now < end;) { now = Math.min(end, now + every); ride.measure({ at: now, power, cadence }); }
   };
   ride.measure({ at: now, power: 100, cadence: 80 }); // lostreten
-  return { ride, go: (sec: number, power = 200, every = 500) => run(sec, power, 90, every), idle: (sec: number, every = 500) => run(sec, 0, 0, every), wait: (sec: number) => ride.advance((now += sec * 1000)), get now() { return now; } };
+  return { ride, go: (sec: number, power = 200, every = 500) => run(sec, power, 90, every), idle: (sec: number, every = 500) => run(sec, 0, 0, every), turn: (sec: number, power: number, cadence: number) => run(sec, power, cadence, 500), wait: (sec: number) => ride.advance((now += sec * 1000)), get now() { return now; } };
 }
 
 test('Die Zeit beginnt erst mit dem ersten Tritt', () => {
@@ -61,6 +61,24 @@ test('Automatische Pause nach 3 Sekunden ohne Tritt, Lostreten genügt', () => {
   const before = t.ride.elapsed;
   t.go(0.5); assert.ok(t.ride.running); assert.equal(t.ride.elapsed, before);
   t.go(1); assert.equal(t.ride.elapsed, before + 1);
+});
+test('Trittfrequenz 1 bei 0 W ist kein Treten: Die Fahrt startet nicht und geht nach einer Pause nicht weiter', () => {
+  const idle = new Ride({ workout: null, ftp: 200, maxWatts: 400 }, 0);
+  idle.measure({ at: 1000, power: 0, cadence: 1 }); assert.ok(idle.has('ready'));
+  const t = setup(); t.go(60); t.idle(10);
+  const before = t.ride.elapsed;
+  t.turn(10, 0, 1);
+  assert.ok(t.ride.has('auto')); assert.equal(t.ride.elapsed, before);
+});
+test('Beim Anfahren genügt Leistung, auch wenn die Trittfrequenz noch 0 meldet', () => {
+  const t = setup(); t.go(60); t.idle(10);
+  const before = t.ride.elapsed;
+  t.turn(0.5, 50, 0); t.turn(5, 50, 0);
+  assert.ok(t.ride.running); assert.equal(t.ride.elapsed, before + 5);
+});
+test('Locker treten mit wenig Watt ist keine Pause', () => {
+  const t = setup(); t.go(10); t.turn(10, 5, 60);
+  assert.ok(t.ride.running); assert.equal(t.ride.elapsed, 20);
 });
 test('Automatische Pause greift auch bei seltenen Aufrufen genau nach der Frist', () => {
   const t = setup(); t.go(10); t.idle(0.5); t.wait(60);

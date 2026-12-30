@@ -80,6 +80,11 @@ export const INTENSITY = { min: 0.5, max: 1.3 } as const;
 export const MIN_WATTS = 50;
 /** So lange ohne Tritt, bis die Fahrt von selbst pausiert. */
 export const AUTO_PAUSE_MS = 3000;
+/**
+ * Ab hier gilt es als Treten, eines von beiden genügt. Der KICKR meldet auch im Stand kurz Trittfrequenz 1 bei 0 W.
+ * Beim Anfahren hinkt seine Trittfrequenz den Watt hinterher, deshalb zählt sie nicht allein.
+ */
+const PEDALLING = { cadence: 20, watts: 20 } as const;
 /** Nach Pause oder Abbruch steigt das Ziel in dieser Zeit vom halben auf den vollen Wert. */
 export const EASE_SECONDS = 10;
 /** Ältere Messwerte zählen nicht mehr als aktuell. */
@@ -242,7 +247,7 @@ export class Ride {
     const cadence = this.fresh(this.cadence);
     if (m.cadence === undefined && m.power === undefined) return;
     this.lastData = m.at;
-    const pedalling = cadence !== null ? cadence > 0 : (m.power ?? 0) > 5;
+    const power = m.power ?? 0, pedalling = cadence === null ? power > 5 : cadence >= PEDALLING.cadence || power >= PEDALLING.watts;
     if (!pedalling) { this.idleSince ??= m.at; return; }
     this.idleSince = null;
     if (this.holds.has('ready')) { this.startedAt = m.at; this.release('ready'); }
