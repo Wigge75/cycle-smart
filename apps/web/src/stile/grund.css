@@ -1,10 +1,14 @@
-/* Design A „Ruhig“: Farben und Bausteine aus design/. Farbe zeigt nur die Zone. */
+/* Design A „Ruhig“: Farben und Bausteine aus design/. Farbe zeigt die Zone, dazu Grün und Rot nur an den Verbindungspunkten. */
 :root{--grund:#f8faf9;--text:#17211f;--neben:#55645f;--flaeche:#e5ebe8;
 --z1:#66757b;--z2:#1f6fc4;--z3:#1b8250;--z4:#a95f00;--z5:#cf381c;--z6:#8a2fb0;
---leiste:36px;color-scheme:light}
+--an:#1f9d55;--weg:#e0402b;--leiste:36px;color-scheme:light}
 :root[data-thema=dunkel]{--grund:#17211f;--text:#eef3f1;--neben:#a9b8b3;--flaeche:#26332f;
---z1:#9fb0b5;--z2:#6fb2ff;--z3:#5fd193;--z4:#ffb938;--z5:#ff7a5c;--z6:#d08bff;color-scheme:dark}
+--z1:#9fb0b5;--z2:#6fb2ff;--z3:#5fd193;--z4:#ffb938;--z5:#ff7a5c;--z6:#d08bff;--an:#3fc27a;--weg:#ff5a45;color-scheme:dark}
 *{box-sizing:border-box}
+/* Verbindungspunkt, auch während der Fahrt (Dot.tsx) */
+.licht{width:12px;height:12px;border-radius:50%;border:2px solid var(--neben);flex:none}
+.licht.an{background:var(--an);border-color:var(--an)}
+.licht.weg{background:var(--weg);border-color:var(--weg)}
 html{background:var(--grund);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--grund);color:var(--text);font:400 17px/1.4 'Hanken Grotesk Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
@@ -40,8 +44,6 @@ h1:focus{outline:none}
   .kopf .rechts{display:flex;align-items:center;gap:20px}
   .status{display:flex;align-items:center;gap:18px;min-height:48px;text-decoration:none;color:var(--neben)}
   .status span{display:flex;align-items:center;gap:8px}
-  .status i,.punkt{width:12px;height:12px;border-radius:50%;border:2px solid var(--neben);flex:none}
-  .status i.an{background:var(--text);border-color:var(--text)}
   main{flex:1;display:flex;flex-direction:column;gap:var(--luft);min-width:0}
   /* iPad quer: Im Browser bleiben nur etwa 690 px Höhe */
   @media(min-width:701px) and (max-height:760px){.seite{--luft:16px}}

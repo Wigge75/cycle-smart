@@ -69,7 +69,7 @@ Die iPad-Version läuft als Webseite. Safari und Chrome können auf dem iPad kei
 
 **Exportiere deine Daten regelmäßig.** Profile, Trainings und Fahrten liegen nur in Bluefy auf diesem iPad. iOS kann diesen Speicher löschen, und eine Kopie gibt es sonst nirgends. Unter „Profil“ sichert „Daten exportieren“ alles in einer Datei, etwa in iCloud Drive. Auch die Mac-App kann sie importieren.
 
-**Gut zu wissen:** Zum Öffnen der Seite brauchst du Internet. Die Sprachsteuerung gibt es nur am Mac. Der Schlüssel für intervals.icu liegt unverschlüsselt im Browser, andere Seiten unter `wigge75.github.io` könnten ihn technisch lesen. Die Seite liegt bei GitHub, das wie bei jeder Webseite deine IP-Adresse sieht.
+**Gut zu wissen:** Zum Öffnen der Seite brauchst du Internet. Die Sprachsteuerung gibt es nur am Mac. Hältst du den Klicker wach, blendet Bluefy bei jedem Neustart eine Meldung über die Trennung ein. Die App kann das nicht verhindern. Der Schlüssel für intervals.icu liegt unverschlüsselt im Browser, andere Seiten unter `wigge75.github.io` könnten ihn technisch lesen. Die Seite liegt bei GitHub, das wie bei jeder Webseite deine IP-Adresse sieht.
 
 **Teststand:** auf einem iPad mit Bluefy, einem Wahoo KICKR CORE 2, einem Brustgurt und einem Zwift Click v2, nur in kurzen Fahrten. Eine lange Fahrt steht noch aus.
 
