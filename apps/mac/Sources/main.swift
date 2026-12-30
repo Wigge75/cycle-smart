@@ -30,6 +30,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     private let backend: Backend
     private let intervals = Intervals(address: testScript == nil ? "https://intervals.icu" : argument("--intervals"))
     private var window: NSWindow!, web: WKWebView!, activity: NSObjectProtocol?
+    private var listener: Listener?, testListening = false
     private var scriptStarted = false, reloading = false, loaded = false, scriptRun = 0
     private let site = Bundle.main.resourceURL!.appendingPathComponent("web").standardizedFileURL
 
@@ -55,10 +56,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         web.navigationDelegate = self; web.uiDelegate = self
         switchOff(web, "WindowOcclusionDetectionEnabled")
         if testScript != nil { web.isInspectable = true }
-        backend.emit = { [weak self] e in
-            guard let d = try? JSONSerialization.data(withJSONObject: e), let s = String(data: d, encoding: .utf8) else { return }
-            self?.web.evaluateJavaScript("window.macEvent?.(\(s));0")
-        }
+        backend.emit = { [weak self] in self?.emit($0) }
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = testScript == nil ? appName : "Selbsttest, schließt sich von selbst"
         window.contentMinSize = NSSize(width: 720, height: 560)
@@ -68,6 +66,10 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         window.makeKeyAndOrderFront(nil)
         if testScript == nil { NSApp.activate() } else { window.ignoresMouseEvents = true }
         web.load(URLRequest(url: URL(string: "cycling://app/index.html")!))
+    }
+    private func emit(_ e: [String: Any]) {
+        guard let d = try? JSONSerialization.data(withJSONObject: e), let s = String(data: d, encoding: .utf8) else { return }
+        web.evaluateJavaScript("window.macEvent?.(\(s));0")
     }
     private func switchOff(_ target: NSObject, _ key: String) {
         if target.responds(to: NSSelectorFromString("_set\(key):")) { target.setValue(false, forKey: key.prefix(1).lowercased() + key.dropFirst()) }
@@ -94,6 +96,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
             do { try Language.save(a["choice"] as? String ?? "", files.root); buildMenu(); reply(true, nil) } catch { reply(nil, error.localizedDescription) }
         case "export": export(a["name"] as? String ?? "", Data(base64Encoded: a["data"] as? String ?? ""), reply)
         case "intervals": intervals.call(a, reply)
+        case _ where op.hasPrefix("voice"): voice(op, a, reply)
         case _ where op.hasPrefix("file"): files.call(op, a, reply)
         default: backend.call(op, a, reply)
         }
@@ -112,6 +115,28 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
             if r == .OK, let url = panel.url { save(url) } else { reply(false, nil) }
         }
     }
+    /// Sprachsteuerung. Der Selbsttest hat kein Mikrofon und schickt die Befehle selbst.
+    private func voice(_ op: String, _ a: [String: Any], _ reply: @escaping Reply) {
+        switch op {
+        case "voiceSay" where testScript != nil: if testListening { emit(["type": "voice", "command": a["command"] as? String ?? ""]) }; reply(testListening, nil)
+        case _ where testScript != nil: testListening = op == "voiceStart" || (op != "voiceStop" && testListening); reply(true, nil)
+        case "voiceAllow":
+            if let missing = Listener.unsupported(german: Language.german) { return reply(nil, missing) }
+            Listener.permission(microphone: true) { missing in reply(missing == nil ? true : nil, missing) }
+        case "voiceStart":
+            stopListening()
+            if let missing = Listener.unsupported(german: Language.german) ?? Listener.refused(microphone: true) { return reply(nil, missing) }
+            let new = Listener(german: Language.german)
+            new.onCommand = { [weak self, weak new] c in if let self, self.listener === new { self.emit(["type": "voice", "command": c.rawValue]) } }
+            new.onProblem = { [weak self, weak new] p in if let self, self.listener === new { self.emit(["type": "voiceState", "problem": p ?? NSNull()]) } }
+            listener = new; new.start(microphone: true); reply(true, nil)
+        case "voiceStop": stopListening(); reply(true, nil)
+        case "voiceSound":
+            NSSound(named: ["up": "Tink", "down": "Pop", "pause": "Submarine", "resume": "Glass"][a["name"] as? String ?? ""] ?? "Basso")?.play(); reply(true, nil)
+        default: reply(nil, "Ungültiger Aufruf")
+        }
+    }
+    private func stopListening() { listener?.stop(); listener = nil; testListening = false }
     private func awake(_ on: Bool) {
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
         activity = on ? ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleDisplaySleepDisabled, .latencyCritical], reason: text("Training läuft", "Workout running")) : nil
@@ -148,7 +173,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     }
     /// Abgestürzte Seite neu laden. Die Fahrt liegt auf der Festplatte und wird wieder angeboten.
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { cleanUp { w.load(URLRequest(url: URL(string: "cycling://app/index.html")!)) } }
-    private func cleanUp(_ done: @escaping () -> Void) { awake(false); backend.shutDown(done) }
+    private func cleanUp(_ done: @escaping () -> Void) { awake(false); stopListening(); backend.shutDown(done) }
 
     /// Dateiauswahl der Bibliothek und des Imports. Hängt am Fenster und hält Bluetooth nicht an.
     func webView(_ w: WKWebView, runOpenPanelWith p: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping @MainActor ([URL]?) -> Void) {

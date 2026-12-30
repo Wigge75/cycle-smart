@@ -11,6 +11,7 @@ Free Mac app for indoor cycling with a smart trainer. It controls the resistance
 ## What the app can do
 
 - **Ride:** follow a workout or ride freely at a power you choose. You can change the intensity while riding.
+- **Voice control:** “power up”, “power down”, “pause” and “resume”, can be turned on in the profile. Your Mac recognizes the commands itself. Not yet tested while riding with a fan and music.
 - **Workouts:** 15 examples are included. Load your own as MRC files, whole folders at once if you like.
 - **Safely saved:** every second goes straight to disk. You can continue, save or discard an interrupted ride.
 - **Calendar:** planned rides for the next two weeks from intervals.icu, using your own API key.

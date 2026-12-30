@@ -5,6 +5,7 @@ import { useApp } from '../app/context.ts';
 import { clockText, km, kmh } from '../app/format.ts';
 import { pulseStarts } from '../app/profiles.ts';
 import { realDevices, useConnection, usePicker } from '../app/devices.ts';
+import { useVoice } from '../app/voice.ts';
 import { screenLock, stopsWhenHidden } from '../app/platform.ts';
 import { Icon } from '../bausteine/Icon.tsx';
 import { StepButton } from '../bausteine/StepButton.tsx';
@@ -20,6 +21,7 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
   const { profile, dark, updateProfile } = useApp();
   const belt = useConnection(c.heartRate);
   useKeys(c);
+  const { state: voice, said } = useVoice(c, !!profile.voice);
   // Im Browser muss man die Geräte nach dem Neuladen einmal antippen, auch mitten in einer offenen Fahrt
   const chooser = realDevices?.chooser ?? false, kickrList = usePicker('trainer'), beltList = usePicker('heartRate');
 
@@ -55,6 +57,9 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
       <StepButton direction={1} label={label} onStep={(d, big) => c.adjust(d, big)} title={t('Tippen {small}, Halten {big}. Taste: Pfeil hoch', steps)} />
     </div>
   );
+  const value = free ? `${ride.freeWatts} W` : `${Math.round(ride.intensity * 100)} %`;
+  const spoken = !said ? '' : said.command === 'pause' ? t('Pause') : said.command === 'resume' ? t('Weiter')
+    : said.limit ? (said.command === 'up' ? t('{value}, höher geht nicht', { value }) : t('{value}, tiefer geht nicht', { value })) : `${said.command === 'up' ? t('Power hoch') : t('Power runter')}, ${value}`;
   const wide = (label: string, onClick: () => void, main = false) => <button key={label} type="button" className={main ? 'breit voll' : 'breit'} onClick={onClick}>{label}</button>;
 
   return (
@@ -65,6 +70,7 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
             {c.connected ? <span><i />{t('Trainer')}</span> : <span className="weg"><i />{t('Trainer getrennt')}</span>}
             {belt === 'connected' ? <span><i />{t('Brustgurt')}</span>
               : pickBelt ? <button type="button" onClick={beltList.pick}>{t('Brustgurt verbinden')}</button> : <span>{t('Ohne Brustgurt')}</span>}
+            {voice === 'on' ? <span><Icon name="mikrofon" size={20} />{t('Hört zu')}</span> : voice !== 'off' && <span className="weg" title={voice.problem}>{t('Sprachsteuerung aus')}</span>}
           </div></div>
           <button className="rund" type="button" aria-label={dark ? t('Helle Ansicht') : t('Dunkle Ansicht')} onClick={() => updateProfile({ theme: dark ? 'hell' : 'dunkel' })}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.5" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" /></svg>
@@ -136,6 +142,7 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
           <div className="bild"><RideChart steps={ride.steps} points={ride.points} ftp={ride.ftp} maxWatts={ride.maxWatts} now={ride.elapsed} width={chartSeconds(ride)} /></div>
         </section>
       </main>
+      <div className="gesagt" role="status">{spoken && <p>{spoken}</p>}</div>
     </div>
   );
 }

@@ -7,8 +7,10 @@ import { demo, intervals, switchLanguage } from '../app/platform.ts';
 import type { Theme } from '../app/profiles.ts';
 import { Icon } from '../bausteine/Icon.tsx';
 import { Page } from '../bausteine/Page.tsx';
+import { canListen } from '../app/voice.ts';
 import { DataSection } from './DataSection.tsx';
 import { IntervalsSection } from './IntervalsSection.tsx';
+import { VoiceSection } from './VoiceSection.tsx';
 
 export type Field = 'ftp' | 'maxHeartRate' | 'weight' | 'maxWatts';
 export const FIELDS: [Field, string, string][] = [['ftp', t('FTP'), 'W'], ['maxHeartRate', t('Maximalpuls'), 'bpm'], ['weight', t('Gewicht'), 'kg'], ['maxWatts', t('Wattgrenze'), 'W']];
@@ -99,6 +101,7 @@ export function ProfilePage() {
           <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}><legend style={{ padding: 0, fontSize: 20, fontWeight: 500 }}>{t('Sprache')}</legend>
             <div className="wahl">{LANGUAGES.map(([v, name]) => <label key={v}><input type="radio" name="sprache" checked={languageChoice === v} onChange={() => { if (unsaved) setNote(t('Bitte erst speichern')); else void switchLanguage(v); /* lädt neu, Eingaben gingen verloren */ }} /><span>{name}</span></label>)}</div></fieldset>
           {intervals && <IntervalsSection key={profile.id} intervals={intervals} />}
+          {canListen && <VoiceSection key={`stimme-${profile.id}`} />}
           {!demo && <DataSection />}
         </div>
         <div className="rechts-spalte"><div className="block" style={{ gap: 26 }}>

@@ -27,9 +27,9 @@ function literal(source: string, at: number) {
   return out;
 }
 test('Sprache: Jede Meldung aus Paketen, Speicher und Swift-Teil gibt es auf Englisch', () => {
-  const swift = read('apps/mac/Sources/{Bluetooth,Files,Intervals,main}.swift'), found = new Set<string>();
+  const swift = read('apps/mac/Sources/{Bluetooth,Files,Intervals,Speech,main}.swift'), found = new Set<string>();
   for (const m of code.matchAll(/(?:\b(?:[A-Z]\w*)?Error|\blog|\bdrop|\blost)\((?:'(?:key|offline)', )?(?=['`])/g)) found.add(literal(code, m.index + m[0].length));
-  for (const m of swift.matchAll(/(?:reply\(nil,|done\(nil,|done\(characteristics|failAll\(|errorDescription:|case \.\w+:|default:)[^"\n]*?(?:"\w*" *\?\? *)?"([^"\n]*[a-zäöü]{3}[^"\n]*)"/g)) found.add(m[1]!.replace(/\\\([^)]*\)/g, '7'));
+  for (const m of swift.matchAll(/(?:reply\(nil,|done\(nil,|done\(characteristics|problem\(|answer\(|failAll\(|errorDescription:|case \.\w+:|default:)[^"\n]*?(?:"\w*" *\?\? *)?"([^"\n]*[a-zäöü]{3}[^"\n]*)"/g)) found.add(m[1]!.replace(/\\\([^)]*\)/g, '7'));
   assert.ok(found.size > 60, `nur ${found.size} Meldungen gefunden`);
   // Reine Durchreichen wie „${name}: ${grund}“ enthalten selbst keinen Text
   const missing = [...found].filter((s) => /[a-zäöü]{3}/i.test(s.replace(/Smart-Trainer|MISSING/g, '')) && tr(s, 'en') === s);

@@ -9,7 +9,10 @@ export interface NativeBridge {
 export type NativeEvent =
   | { type: 'value'; id: string; service: string; characteristic: string; value: string }
   | { type: 'lost'; id: string }
-  | { type: 'found'; id: string; name: string; signal: number; services: string[] };
+  | { type: 'found'; id: string; name: string; signal: number; services: string[] }
+  | { type: 'voice'; command: 'up' | 'down' | 'pause' | 'resume' }
+  /** `null`: hört wieder zu. */
+  | { type: 'voiceState'; problem: string | null };
 
 const uuid = (n: number) => n.toString(16).padStart(4, '0');
 const encode = (b: Uint8Array) => btoa(String.fromCharCode(...b));
