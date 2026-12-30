@@ -1,9 +1,10 @@
-import { errorText, label, t, tr } from '../app/i18n.ts';
+import { errorText, label, locale, t, tr } from '../app/i18n.ts';
 import { useEffect, useRef, useState } from 'react';
-import type { ConnectionState, Device, DeviceKind, FoundDevice } from '@cycling/bluetooth';
+import { UNSTEADY, type ConnectionState, type Device, type DeviceKind, type FoundDevice } from '@cycling/bluetooth';
 import { canRide, devices, realDevices, remoteKeys, useConnection, usePicker, useProblem, useRemoteInfo, useRemoteKeys } from '../app/devices.ts';
 import type { RemoteAction } from '../app/remoteKeys.ts';
-import { onAppleTouch, switchDemo, thisDevice } from '../app/platform.ts';
+import { copyText, onAppleTouch, switchDemo, thisDevice } from '../app/platform.ts';
+import { logSince } from '../speicher/protocol.ts';
 import { Hint } from '../bausteine/Hint.tsx';
 import { Page } from '../bausteine/Page.tsx';
 
@@ -61,11 +62,19 @@ function PickRow({ device, kind, description, value, unit }: RowProps) {
       {kind === 'remote' && !open && !known && <div className="rat"><p className="soft">{REMOTE_INFO}</p></div>}
       {kind === 'remote' && !open && ended === 'nothing' && !known && <div className="rat"><button className="leise" type="button" onClick={() => pick(true)}>{t('Alle Geräte zeigen')}</button></div>}
       {kind === 'remote' && !open && known && !idle && state !== 'connected' && !problem && <div className="rat"><p className="soft">{HOLD_WEB}</p></div>}
-      {!open && known && state !== 'connected' && state !== 'occupied' && problem && <div className="rat"><Hint title={`${label(device.name)}: ${tr(problem)}`}>{idle ? t('Wähle das Gerät neu aus oder versuch es noch einmal.') : `${t('Die App versucht es weiter.')} ${WAKE[kind]}`}</Hint></div>}
+      {!open && known && problem === UNSTEADY && <Unsteady />}
+      {!open && known && state !== 'connected' && state !== 'occupied' && problem && problem !== UNSTEADY && <div className="rat"><Hint title={`${label(device.name)}: ${tr(problem)}`}>{idle ? t('Wähle das Gerät neu aus oder versuch es noch einmal.') : `${t('Die App versucht es weiter.')} ${WAKE[kind]}`}</Hint></div>}
       {!open && state === 'occupied' && <Occupied />}
       {known && !open && state !== 'connected' && <div className="rat"><button className="leise" type="button" onClick={() => pick()}>{t('Neu auswählen')}</button></div>}
     </section>
   );
+}
+/** Der Klicker legt immer wieder auf. Das Protokoll hilft beim Suchen, denn ohne Fahrt gibt es sonst keins. */
+function Unsteady() {
+  const [note, setNote] = useState('');
+  const copy = () => { copyText(logSince(0).map((e) => `${new Date(e.at).toLocaleTimeString(locale)}  ${tr(e.text)}`).join('\n')).then(() => setNote(t('Kopiert')), () => setNote(t('Kopieren hat nicht geklappt'))); };
+  return <div className="rat"><Hint title={t('Der Klicker trennt sich immer wieder sofort')}>{t('Ist es der linke? Er funktioniert hier nicht. Nimm den rechten mit A, B, Y, Z und Plus und trenne ihn in anderen Apps.')}</Hint>
+    <button className="leise" type="button" onClick={copy}>{t('Protokoll kopieren')}</button> <span className="soft" role="status">{note}</span></div>;
 }
 const Occupied = () => <div className="rat"><Hint title={t('Eine andere App ist mit dem Trainer verbunden')}>{t('Schließe Zwift, icTrainer oder die Wahoo-App, auch auf dem Handy. Dann versuch es noch einmal.')}</Hint></div>;
 
@@ -97,7 +106,8 @@ function DeviceRow({ device, kind, description, value, unit }: RowProps) {
       {!searching && search.error && <div className="rat"><Hint title={t('Suchen klappt nicht')}>{search.error}</Hint></div>}
       {kind === 'remote' && !searching && !known && <div className="rat"><p className="soft">{REMOTE_INFO}</p></div>}
       {kind === 'remote' && !searching && known && (state === 'connecting' || state === 'reconnecting') && !problem && <div className="rat"><p className="soft">{HOLD}</p></div>}
-      {!searching && known && waiting && problem && <div className="rat"><Hint title={`${label(device.name)}: ${tr(problem)}`}>{state === 'disconnected' ? t('Wähle das Gerät neu aus oder versuch es noch einmal.') : `${t('Die App versucht es weiter.')} ${WAKE[kind]}`}</Hint></div>}
+      {!searching && known && problem === UNSTEADY && <Unsteady />}
+      {!searching && known && waiting && problem && problem !== UNSTEADY && <div className="rat"><Hint title={`${label(device.name)}: ${tr(problem)}`}>{state === 'disconnected' ? t('Wähle das Gerät neu aus oder versuch es noch einmal.') : `${t('Die App versucht es weiter.')} ${WAKE[kind]}`}</Hint></div>}
       {!searching && state === 'occupied' && <Occupied />}
       {realDevices && known && !searching && state !== 'connected' && <div className="rat"><button className="leise" type="button" onClick={search.start}>{t('Anderes Gerät suchen')}</button></div>}
     </section>

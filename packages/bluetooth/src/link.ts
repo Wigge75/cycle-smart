@@ -16,6 +16,10 @@ const ASLEEP_MS = 5_000;
 /** Beim ersten Verbinden kann der KICKR noch von der vorigen Verbindung belegt sein. */
 const OCCUPIED_TRIES = 3;
 
+/** Bricht ein geduldiges Gerät so oft hintereinander so bald nach dem Verbinden ab, hört die App auf. Sonst liefe das endlos, etwa mit dem linken Klicker. */
+const SHORT_MS = 5_000, SHORT_TRIES = 3;
+export const UNSTEADY = 'trennt sich immer wieder sofort';
+
 /** Eine andere App hält das Gerät. */
 export class OccupiedError extends Error {}
 /** Das Gerät passt nicht, weitere Versuche helfen nicht. */
@@ -48,6 +52,11 @@ export class Link {
   private lastData: number | null = null;
   private watchdog: ReturnType<typeof setInterval> | undefined;
   private lostAt: number | null = null;
+  private connectedAt = 0;
+  /** Der Funk stand im laufenden Versuch schon. */
+  private opened = false;
+  /** Kurze Verbindungen hintereinander, nur bei geduldigen Geräten. */
+  private short = 0;
 
   constructor(options: LinkOptions) { this.o = options; }
 
@@ -58,7 +67,7 @@ export class Link {
     if (this.state === 'connected') return Promise.resolve();
     const result = new Promise<void>((done, fail) => this.waiting.push({ done, fail }));
     if (this.state === 'connecting' || this.state === 'reconnecting') this.wakeUp?.();
-    else { this.set('connecting'); void this.run(++this.generation, true); }
+    else { this.short = 0; this.set('connecting'); void this.run(++this.generation, true); }
     return result;
   }
 
@@ -95,9 +104,22 @@ export class Link {
   private lost(reason: string) {
     clearInterval(this.watchdog);
     this.lostAt = Date.now();
+    if (this.lostAt - this.connectedAt >= SHORT_MS) this.short = 0;
     if (!this.quiet) this.o.log(`${this.o.label}: ${reason}`);
+    if (this.unsteady()) return;
     this.set('reconnecting');
     void this.run(++this.generation, false);
+  }
+
+  /** Zählt eine kurze Verbindung. `true`: Es waren zu viele, die App versucht es nicht weiter. */
+  private unsteady() {
+    if (!this.o.patient || this.quiet || (this.state === 'connected' && Date.now() - this.connectedAt >= SHORT_MS) || ++this.short < SHORT_TRIES) return false;
+    this.stop();
+    this.problem = UNSTEADY;
+    this.o.log(`${this.o.label}: ${UNSTEADY}, keine weiteren Versuche`);
+    this.set('disconnected');
+    this.settle(new Error(UNSTEADY));
+    return true;
   }
 
   private async run(generation: number, first: boolean) {
@@ -111,6 +133,7 @@ export class Link {
         if (!current()) return;
         if (!this.quiet) this.o.log(`${this.o.label}: ${this.lostAt === null ? `verbunden mit „${this.known!.name}“` : `nach ${((Date.now() - this.lostAt) / 1000).toFixed(1).replace('.', ',')} s wieder verbunden`}`);
         this.lostAt = null; this.problem = null; this.lastData = null;
+        this.connectedAt = Date.now();
         this.watch();
         this.set('connected');
         this.settle();
@@ -128,6 +151,7 @@ export class Link {
           this.set(occupied ? 'occupied' : 'disconnected');
           return this.settle(e as Error);
         }
+        if (this.opened && this.unsteady()) return;
         this.changes.emit(this.state); // damit die Oberfläche den Grund zeigt
         await this.sleep(pause);
         if (!current()) return;
@@ -137,6 +161,7 @@ export class Link {
   }
 
   private async attempt(id: string, generation: number) {
+    this.opened = false;
     let timer: ReturnType<typeof setTimeout> | undefined, open = true;
     const failed = new Promise<never>((_, fail) => {
       const limit = () => { timer = setTimeout(() => fail(new Error('antwortet nicht')), ATTEMPT_MS); };
@@ -147,7 +172,7 @@ export class Link {
         else fail(new Error('Verbindung beim Aufbau abgerissen'));
         open = false;
       };
-      void this.o.gatt.connect(id, onLost).then(async (c) => { if (generation !== this.generation || !open) return; if (this.o.patient) limit(); await this.o.setup(c); ready(); }).catch(fail);
+      void this.o.gatt.connect(id, onLost).then(async (c) => { if (generation !== this.generation || !open) return; this.opened = true; if (this.o.patient) limit(); await this.o.setup(c); ready(); }).catch(fail);
     });
     let ready!: () => void;
     const done = new Promise<void>((r) => { ready = r; });

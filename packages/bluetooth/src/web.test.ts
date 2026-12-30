@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
-import { BleHeartRateMonitor, FtmsTrainer } from './devices.ts';
-import { SILENCE_MS } from './link.ts';
+import { CLICK } from './click.ts';
+import { BleHeartRateMonitor, FtmsTrainer, ZwiftClick } from './devices.ts';
+import { SILENCE_MS, UNSTEADY } from './link.ts';
 import type { TrainerData } from './types.ts';
 import { WebGatt, type WebBluetooth } from './web.ts';
 
@@ -99,4 +100,26 @@ timed('Abbrechen, während der Browser noch verbindet: Die späte Verbindung wir
   await belt.choose(await gatt.pick('heartRate')); belt.connect().catch(() => {}); await settle();
   await belt.disconnect(); open(); await settle();
   assert.equal(device.connected, false); assert.equal(belt.state, 'disconnected');
+});
+
+/** Klicker, der `life` ms nach der Begrüßung auflegt. */
+function clicker(life: () => number) {
+  const device = new FakeDevice({ [CLICK.service]: [] }), service = device.services.get(CLICK.service)! as unknown as Map<string, FakeCharacteristic>;
+  for (const c of [CLICK.keys, CLICK.command, CLICK.reply]) service.set(c, new FakeCharacteristic());
+  service.get(CLICK.command)!.onWrite = () => { setTimeout(() => device.drop(), life()); };
+  return device;
+}
+timed('Klicker, der sofort wieder auflegt: Nach drei Versuchen ist Schluss, von Hand geht es weiter', async () => {
+  let life = 300; const { gatt, device, log } = setup(clicker(() => life)), remote = new ZwiftClick(gatt, (t) => log.push(t));
+  await remote.choose(await gatt.pick('remote')); await remote.connect(); await pass(60_000);
+  assert.equal(device.connects, 3); assert.equal(remote.state, 'disconnected'); assert.equal(remote.problem, UNSTEADY); assert.match(log.at(-1)!, /keine weiteren Versuche/);
+  life = 60_000; await remote.connect(); await pass(5 * 61_000); assert.equal(remote.state, 'connected', 'Einschlafen nach einer Minute zählt nicht'); assert.ok(device.connects >= 7);
+});
+timed('Klicker, der schon beim Einrichten auflegt: auch dann ist nach drei Versuchen Schluss, ein schlafender darf warten', async () => {
+  const { gatt, device } = setup(clicker(() => 0)), remote = new ZwiftClick(gatt, () => {}), service = device.services.get(CLICK.service)! as unknown as Map<string, FakeCharacteristic>;
+  service.get(CLICK.keys)!.startNotifications = async () => { device.drop(); await new Promise(() => {}); };
+  await remote.choose(await gatt.pick('remote')); remote.connect().catch(() => {}); await pass(60_000);
+  assert.equal(device.connects, 3); assert.equal(remote.problem, UNSTEADY);
+  device.reachable = false; device.connects = 0; remote.connect().catch(() => {}); await pass(20_000);
+  assert.equal(remote.state, 'connecting'); assert.ok(device.connects > 5);
 });
