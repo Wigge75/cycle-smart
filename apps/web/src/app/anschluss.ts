@@ -27,6 +27,8 @@ export interface Incoming {
   profile(sent: Pick<Profile, 'id' | 'changedAt'>, next: Profile): void;
   /** Fahrten, die schon im Speicher liegen. */
   rides(rides: RideSummary[]): void;
+  /** Fahrten, die woanders gelöscht wurden und auch hier schon aus dem Speicher weg sind. */
+  removedRides(ids: string[]): void;
 }
 export interface Sync {
   load(): Promise<void>;
@@ -34,6 +36,8 @@ export interface Sync {
   listen(incoming: Incoming): void;
   /** Kommt beim Start, nach jeder Fahrt und Änderung, sobald das Netz wieder da ist und alle paar Minuten, nie während einer Fahrt. */
   run(profiles: Profile[], rides: RideSummary[]): void;
+  /** Kommt vor dem Löschen einer Fahrt. Der Abgleich merkt sich hier, dass sie nicht zurückkommen darf. Wirft er, bleibt sie. */
+  beforeRemoveRide(ride: RideSummary): Promise<void>;
 }
 export interface Parts { store: FileStore; workouts: WorkoutStore; bridge: NativeBridge | null }
 export interface Services {
@@ -69,4 +73,6 @@ export interface ZusatzSeiten {
   SummarySection: ComponentType<{ ride: FinishedRide }> | null;
   /** Zusatz in der Rückfrage vor dem Löschen von Trainings, etwa dass es auch für andere Geräte gilt. */
   removeWorkoutsNote: string | null;
+  /** Dasselbe vor dem Löschen einer Fahrt. */
+  removeRideNote: string | null;
 }

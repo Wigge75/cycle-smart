@@ -16,7 +16,7 @@ Kostenlose App für Indoor-Cycling mit einem Smart-Trainer, für den Mac und als
 - **Fernbedienung:** Intensität oder Zielwatt mit einem Zwift Click v2 am Lenker ändern, siehe [Zwift Click](#zwift-click).
 - **Sprachsteuerung:** „Power hoch“, „Power runter“, „Pause“ und „Weiter“, einschaltbar im Profil. Dein Mac erkennt die Befehle selbst. Noch nicht beim Fahren mit Ventilator und Musik geprüft.
 - **Trainings:** 15 Beispiele sind dabei, eigene lädst du als MRC-Dateien, auch ganze Ordner auf einmal. Löschen geht einzeln oder für alles, was ein Filter zeigt.
-- **Sicher gespeichert:** Jede Sekunde landet sofort auf der Festplatte. Eine unterbrochene Fahrt kannst du fortsetzen, speichern oder verwerfen.
+- **Sicher gespeichert:** Jede Sekunde landet sofort auf der Festplatte. Eine unterbrochene Fahrt kannst du fortsetzen, speichern oder verwerfen, eine beendete später löschen.
 - **Kalender:** geplante Radtrainings der nächsten zwei Wochen aus intervals.icu, mit deinem eigenen API-Schlüssel.
 - **Upload:** Fahrten auf Knopfdruck oder automatisch zu intervals.icu, passend zum geplanten Training. Der Upload ist mit dem echten intervals.icu geprüft, die Zuordnung zum geplanten Training bisher nur mit einem nachgebauten.
 - **Andere Plattformen:** Fahrt als FIT-Datei sichern und etwa bei Garmin Connect oder Strava von Hand importieren. intervals.icu gibt Fahrten nicht dorthin weiter.

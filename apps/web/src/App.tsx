@@ -104,6 +104,19 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
   };
   const discardOpen = async (journal: Journal) => { await archive.discard(journal.head.id); setOpen((all) => all.filter((j) => j !== journal)); };
 
+  const forgetRides = useCallback((ids: string[]) => {
+    setFinished((all) => all.filter((r) => !ids.includes(r.id)));
+    setLastRide((r) => (r && ids.includes(r.summary.id) ? null : r));
+  }, []);
+  const removeRide = useCallback(async (ride: RideSummary) => {
+    await sync?.beforeRemoveRide(ride);
+    await archive.remove(ride.id);
+    // Die Fahrt ist weg, auch wenn sich der Stand des Uploads nicht schreiben lässt
+    await uploads?.remove(ride.id).catch((e: unknown) => log(`Hochladen: ${errorText(e)}`));
+    navigate('fahrten', true);
+    forgetRides([ride.id]);
+  }, [archive, forgetRides]);
+
   // Takt der Fahrt. Wie oft er kommt, ist egal: Gerechnet wird nach der Uhr.
   useEffect(() => {
     if (!active) return;
@@ -131,7 +144,8 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
   useEffect(() => sync?.listen({
     profile: (sent, next) => setProfiles((all) => { const changed = takeProfile(all, sent, next); if (changed !== all) saveProfiles(changed); return changed; }),
     rides: (rides) => setFinished((all) => addRides(all, rides)),
-  }), []);
+    removedRides: forgetRides,
+  }), [forgetRides]);
   const workoutVersion = useSyncExternalStore(ownWorkouts.subscribe, () => ownWorkouts.version);
   useEffect(() => {
     if (!sync || active) return;
@@ -145,7 +159,7 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
   useEffect(() => { document.title = `${title ?? t('Start')} – ${zusatz.name}`; scrollTo(0, 0); }, [title]);
 
   const app = useMemo<AppState | null>(() => profile && {
-    profile, updateProfile, importData, dark, lastRide, rides: finished.filter((r) => r.riderId === profile.id),
+    profile, updateProfile, importData, removeRide, dark, lastRide, rides: finished.filter((r) => r.riderId === profile.id),
     switchProfile: () => { setProfileId(null); setLastRide(null); navigate('start', true); },
     startRide: (workout: Workout | null, freeWatts?: number) => {
       const now = clock.now(), ride = new Ride({ workout, ftp: profile.ftp, maxWatts: profile.maxWatts, freeWatts, riderKg: profile.weight, silenceMs: demo ? undefined : SILENCE_MS }, now);
@@ -158,7 +172,7 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
       setActive(new RideController(ride, devices, clock.now, recorder));
       navigate('fahrt');
     },
-  }, [profile, updateProfile, importData, dark, lastRide, finished, archive]);
+  }, [profile, updateProfile, importData, removeRide, dark, lastRide, finished, archive]);
 
   return (
     <>

@@ -41,6 +41,8 @@ export interface AppState {
   importData: (file: File) => Promise<ImportResult>;
   /** Beendete Fahrten dieses Profils, neueste zuerst. */
   rides: RideSummary[];
+  /** Löscht eine beendete Fahrt endgültig und zeigt danach die Liste. */
+  removeRide: (ride: RideSummary) => Promise<void>;
 }
 export const AppContext = createContext<AppState | null>(null);
 export function useApp() {

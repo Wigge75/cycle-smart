@@ -63,6 +63,8 @@ export class RideArchive {
     return this.writeSummary(journal);
   }
   async discard(id: string) { await this.store.remove(journalName(id)); }
+  /** Löscht eine beendete Fahrt. Die Kurzfassung zuerst: Bricht es dazwischen ab, ist die Fahrt beim nächsten Start wieder ganz da. */
+  async remove(id: string) { await this.store.remove(summaryName(id)); await this.store.remove(journalName(id)); }
 
   private async writeSummary(journal: Journal) {
     const summary = summarize(journal);

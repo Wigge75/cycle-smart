@@ -114,6 +114,7 @@ try {
   const [auto, byHand] = uploaded.map((u) => ({ query: Object.fromEntries(u.url.searchParams), seconds: readFit(u.file).record.length }));
   assert.equal(auto.query.paired_event_id, '1', 'dem geplanten Training zugeordnet'); assert.equal(auto.query.name, 'Schwelle geplant'); assert.ok(auto.seconds >= 5);
   assert.ok(!('paired_event_id' in byHand.query)); assert.ok(byHand.seconds > 0);
-  const states = JSON.parse(readFileSync(join(fresh, 'uploads.json'), 'utf8')).rides; assert.deepEqual(Object.keys(states).sort(), [auto, byHand].map((u) => u.query.external_id).sort()); assert.ok(Object.values(states).every((u) => u.state === 'done'));
+  const states = JSON.parse(readFileSync(join(fresh, 'uploads.json'), 'utf8')).rides; assert.deepEqual(Object.keys(states), [auto.query.external_id], 'die gelöschte Fahrt ist auch hier vergessen'); assert.ok(Object.values(states).every((u) => u.state === 'done'));
+  const left = readdirSync(join(fresh, 'fahrten')); assert.equal(left.length, 6, 'drei Fahrten mit je zwei Dateien'); assert.ok(!left.some((f) => f.startsWith(byHand.query.external_id)), 'die gelöschte Fahrt ist von der Festplatte weg');
   console.log(`\nSelbsttest bestanden. Bilder: ${pictures}`);
 } catch (e) { console.error(`\nSelbsttest FEHLGESCHLAGEN: ${e.message}\nDaten: ${work}`); process.exit(1); }
