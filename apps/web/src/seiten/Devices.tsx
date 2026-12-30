@@ -130,7 +130,8 @@ function RemoteKeySection() {
         <p className="soft" role="status">{failed ? t('Die Einstellung gilt, ließ sich aber nicht speichern.') : !asked ? t('Zum Ändern anklicken.') : state === 'connected' ? t('Drück jetzt am Klicker die gewünschte Taste.') : state === 'disconnected' ? t('Verbinde zuerst den Klicker.') : t('Der Klicker schläft. Halte die gewünschte Taste, bis sie hier erscheint.')}</p>
         <label className="schalter"><b>{t('Während der Fahrt wachhalten (experimentell)')}</b><input type="checkbox" role="switch" aria-describedby="wachhilfe" checked={keys.awake} onChange={(e) => { setFailed(false); remoteKeys.save({ ...keys, awake: e.target.checked }).catch(() => setFailed(true)); }} /></label>
         <div className="soft" id="wachhilfe"><p>{t('Ohne Druck schläft der Klicker nach etwa einer Minute ein. Deine Fahrt läuft normal weiter. Zum Wecken hältst du eine Taste, bis er wieder verbunden ist.')}</p>
-          <p>{t('Mit Wachhalten startet die App ihn nach 45 Sekunden ohne Druck neu, er ist dann ein paar Sekunden weg. Der Befehl dafür ist nicht offiziell dokumentiert und kostet Batterie.')}</p></div>
+          <p>{t('Mit Wachhalten startet die App ihn nach 45 Sekunden ohne Druck neu, er ist dann ein paar Sekunden weg. Der Befehl dafür ist nicht offiziell dokumentiert und kostet Batterie.')}</p>
+          {onAppleTouch && <p>{t('Bluefy blendet dabei jedes Mal eine Meldung über die Trennung ein. Die App kann das nicht verhindern. Stört sie dich, lass das Wachhalten aus.')}</p>}</div>
       </div>
     </section>
   );

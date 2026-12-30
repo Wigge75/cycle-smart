@@ -25,9 +25,7 @@
   .geraete{display:flex;gap:20px;font-size:var(--schrift-3);color:var(--neben)}
   .geraete span{display:flex;align-items:center;gap:8px;white-space:nowrap}
   .geraete button{min-height:44px;margin-block:-8px;padding:4px 16px;border-radius:22px;color:var(--text);font-weight:600;white-space:nowrap}
-  .geraete i{width:12px;height:12px;border-radius:50%;background:currentColor}
-  .geraete .weg{background:var(--text);color:var(--grund);border-radius:20px;padding:4px 14px;font-weight:600}
-  .geraete .weg i{background:none;border:2.5px solid currentColor}
+  .geraete span.weg{background:var(--text);color:var(--grund);border-radius:20px;padding:4px 14px;font-weight:600}
   .rund{flex:none;width:var(--knopf);height:var(--knopf);border-radius:50%;display:grid;place-items:center}
   .rund svg{width:38%;height:38%}
   .kopf .rund{width:56px;height:56px}.kopf .rund svg{width:24px;height:24px}
@@ -103,7 +101,7 @@
   --schrift-1:22px;--schrift-2:20px;--schrift-3:16px;--knopf:clamp(64px,9*var(--vh),76px)}
   .mac{display:none!important}.handy{display:block!important}
   .seite{padding-block:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-bottom));gap:min(14px,1.5*var(--vh))}
-  .titel{display:block}.geraete{flex-wrap:wrap;gap:4px 16px;margin-top:2px}.geraete .weg{padding:1px 10px}.geraete i{width:10px;height:10px}
+  .titel{display:block}.geraete{flex-wrap:wrap;gap:4px 16px;margin-top:2px}.geraete span.weg{padding:1px 10px}.geraete i{width:10px;height:10px}
   .kopf{align-items:flex-start}
   .haupt,.fuss{display:contents}
   .haupt>:first-child{order:1}.kopf{order:0}.linie{order:2}.neben{order:3}.werte,.hilfe{order:4}.profil{order:5}.steuer{order:6}

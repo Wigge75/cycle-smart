@@ -69,7 +69,7 @@ The iPad version runs as a web page. Safari and Chrome on the iPad do not suppor
 
 **Export your data regularly.** Profiles, workouts and rides are only stored in Bluefy on this iPad. iOS can delete that storage, and there is no copy anywhere else. Under “Profile”, “Export data” saves everything in one file, for example to iCloud Drive. The Mac app can import it too.
 
-**Good to know:** you need internet to open the page. Voice control is only available on the Mac. The key for intervals.icu is stored unencrypted in the browser, where other pages under `wigge75.github.io` could technically read it. GitHub hosts the page and sees your IP address, as with any website.
+**Good to know:** you need internet to open the page. Voice control is only available on the Mac. If you keep the clicker awake, Bluefy shows a message about the disconnection at each restart. The app cannot prevent this. The key for intervals.icu is stored unencrypted in the browser, where other pages under `wigge75.github.io` could technically read it. GitHub hosts the page and sees your IP address, as with any website.
 
 **Tested so far:** on an iPad with Bluefy, a Wahoo KICKR CORE 2, a chest strap and a Zwift Click v2, only in short rides. A long ride is still to come.
 
