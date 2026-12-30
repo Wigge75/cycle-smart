@@ -92,3 +92,12 @@ test('Fahrt von einem anderen Gerät: nur vollständig, nur für dieses Profil, 
   assert.equal((await archive.receive('f1', 'p', text))!.seconds, c.ride.points.length); assert.equal(store.files.get('fahrten/f1.jsonl'), text); assert.equal((await archive.load()).finished.length, 1);
   store.files.set('fahrten/f1.jsonl', 'eigener Inhalt\n'); assert.equal(await archive.receive('f1', 'p', text), null); assert.equal(store.files.get('fahrten/f1.jsonl'), 'eigener Inhalt\n');
 });
+test('Beendete Fahrt löschen: beide Dateien weg, andere bleiben. Bricht es ab, ist sie nach dem Neustart wieder ganz da', async () => {
+  const t = setup(), c = t.start(); await t.drive(c, 10); await c.recorder!.finish(c.ride, t.now);
+  t.store.files.set('fahrten/f10.jsonl', t.text().replaceAll('"f1"', '"f10"')); assert.equal((await t.archive.load()).finished.length, 2);
+  const remove = t.store.remove.bind(t.store); t.store.remove = async (n) => { if (n.endsWith('.jsonl')) throw new Error('gesperrt'); await remove(n); };
+  await assert.rejects(t.archive.remove('f1'), /gesperrt/); assert.equal((await t.archive.load()).finished.length, 2);
+  t.store.remove = remove; await t.archive.remove('f1');
+  assert.deepEqual([...t.store.files.keys()].sort(), ['fahrten/f10.json', 'fahrten/f10.jsonl']); assert.equal(await t.archive.read('f1'), null);
+  await t.archive.remove('f1');
+});

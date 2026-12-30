@@ -19,4 +19,8 @@ go('bibliothek'); await until(() => document.querySelector('.liste li'), 'Biblio
 check(!page().includes('eigene löschen'), 'ohne Filter kein Knopf für mehrere'); type(search, 'Mein Berg'); await until(() => rows() === 1, 'Suche'); await click('Training löschen'); await click('Ja, löschen'); await sees('Nichts gefunden'); check(true, 'ein Training gelöscht');
 type(search, 'e'); await click('2 eigene löschen'); await sees('2 eigene Trainings löschen?'); picture('45-mehrere-loeschen'); await click('Ja, löschen'); await until(() => !page().includes('löschen?') && !page().includes('eigene löschen'), 'gelöscht');
 await click('Filter löschen'); await until(() => rows() === all - 3, 'nur die Beispiele'); check(true, 'nach Filter gelöscht, die Beispiele bleiben'); go('fahrten'); await until(() => document.querySelectorAll('.fahrten a').length === 4, 'alle Fahrten'); check(true, 'die Fahrten bleiben'); await wait(300);
+// Fahrt löschen
+document.querySelector('.fahrten li:last-child a').click(); await click('Fahrt löschen'); await sees('gehen endgültig verloren'); check(page().includes('Bei intervals.icu bleibt die Fahrt'), 'die Rückfrage nennt, was bleibt'); button('Ja, löschen').scrollIntoView({ block: 'center' }); await wait(200); picture('46-fahrt-loeschen');
+await click('Abbrechen'); await until(() => button('Fahrt löschen'), 'Rückfrage weg'); check(!page().includes('endgültig'), 'Abbrechen löscht keine Fahrt'); await click('Fahrt löschen'); await click('Ja, löschen');
+await until(() => document.querySelectorAll('.fahrten a').length === 3, 'Liste ohne die Fahrt'); check(true, 'Fahrt gelöscht, die anderen bleiben'); await wait(300);
 return 'Teil 8';

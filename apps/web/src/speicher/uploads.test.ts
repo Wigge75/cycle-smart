@@ -52,3 +52,12 @@ test('Upload: Ausschalten vergisst Wartendes, auch mitten im Versuch. Neue Fahrt
   await uploads.forget('pa'); assert.equal(uploads.of('plan')!.state, 'done', 'Angekommenes bleibt gemerkt');
   await intervals.disconnect('pa'); const before = sent.length; await uploads.send('frei', 'pa'); assert.equal(sent.length, before, 'ohne Schlüssel geht nichts hinaus');
 });
+test('Upload: Eine gelöschte Fahrt ist vergessen, auch mitten im Versuch', async () => {
+  const { sent, world, uploads, make } = await setup();
+  world.reply = status(503); await uploads.send('plan', 'pa'); await uploads.send('frei', 'pa'); await uploads.remove('plan');
+  assert.equal(uploads.of('plan'), null); assert.equal(uploads.of('frei')!.state, 'waiting');
+  world.reply = async () => { await uploads.remove('frei'); return { status: 201, text: '{}' }; }; await uploads.flush(); assert.equal(uploads.of('frei'), null);
+  const later = make(); await later.load(); assert.deepEqual([later.of('plan'), later.of('frei')], [null, null]);
+  const before = sent.length; await later.flush(); assert.equal(sent.length, before);
+  world.reply = status(201); await uploads.send('frei', 'pa'); assert.equal(uploads.of('frei')!.state, 'done', 'nach einem Import geht es wieder');
+});

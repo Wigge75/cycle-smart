@@ -5,7 +5,7 @@ import { finishedRide, rideName, useApp, usePath, type FinishedRide } from '../a
 import { clockText, km, timeText } from '../app/format.ts';
 import { Page } from '../bausteine/Page.tsx';
 import type { RideArchive } from '../speicher/archive.ts';
-import { Summary } from './Summary.tsx';
+import { RemoveRide, Summary } from './Summary.tsx';
 
 const shortDate = (d: Date) => d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -45,12 +45,14 @@ export function Rides({ archive }: { archive: RideArchive }) {
   }, [id, archive]);
   if (id && shown?.id === id && shown.ride) return <Summary ride={shown.ride} back />;
 
+  const broken = id && shown?.id === id && shown.error ? rides.find((r) => r.id === id) : undefined;
   const year = new Date().getFullYear(), thisYear = rides.filter((r) => new Date(r.startedAt).getFullYear() === year);
   const meters = thisYear.reduce((a, r) => a + r.meters, 0);
   return (
     <Page id="fahrten" title={t('Fahrten')}>
       <h1 className="nur-vorlesen">{t('Fahrten')}</h1>
       {id && shown?.error && <p role="alert">{t('Diese Fahrt lässt sich nicht öffnen: {why}', { why: shown.error })}</p>}
+      {broken && <RemoveRide key={broken.id} ride={broken} />}
       {rides.length ? <>
         <div className="jahr"><div className="gross"><b>{meters < 100_000 ? km(meters) : Math.round(meters / 1000).toLocaleString(locale)}</b><span>km</span></div>
           <p className="soft">{t('{year} mit dieser App gefahren, {rides}', { year, rides: t(thisYear.length === 1 ? '1 Fahrt' : '{n} Fahrten', { n: thisYear.length }) })}</p></div>

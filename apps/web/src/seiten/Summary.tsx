@@ -1,10 +1,11 @@
 import { errorText, locale, t, tr } from '../app/i18n.ts';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { fitFile, fitName, powerZone, pulseZone, workoutSeconds } from '@cycling/core';
+import { fitFile, fitName, powerZone, pulseZone, workoutSeconds, type RideSummary } from '@cycling/core';
 import { copyText, demo, intervals, onAppleTouch, saveFile, uploads, type Saved as Way } from '../app/platform.ts';
 import { rideName, useApp, useNarrow, type FinishedRide } from '../app/context.ts';
 import { clockText, dateText, km, kmh, timeText } from '../app/format.ts';
 import { pulseStarts } from '../app/profiles.ts';
+import { Hint } from '../bausteine/Hint.tsx';
 import { Icon } from '../bausteine/Icon.tsx';
 import { Linked } from '../bausteine/Linked.tsx';
 import { Page } from '../bausteine/Page.tsx';
@@ -72,6 +73,24 @@ function Saved({ ride }: { ride: FinishedRide }) {
   );
 }
 
+/** Löschen mit Rückfrage, am Ende der Seite. */
+export function RemoveRide({ ride }: { ride: RideSummary }) {
+  const { removeRide } = useApp();
+  const [asked, setAsked] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  if (!asked) return <button className="leise" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => setAsked(true)}>{t('Fahrt löschen')}</button>;
+  const run = async () => {
+    setBusy(true); setError('');
+    try { await removeRide(ride); } catch (e) { setError(t('Fehlgeschlagen: {why}', { why: errorText(e) })); setBusy(false); }
+  };
+  return (
+    <Hint title={t('„{name}“ löschen?', { name: rideName(ride.name) })} action={<div className="reihe">
+      <button className="knopf" type="button" disabled={busy} onClick={() => void run()}>{busy ? t('Löscht …') : t('Ja, löschen')}</button>
+      <button className="leise" type="button" disabled={busy} onClick={() => { setAsked(false); setError(''); }}>{t('Abbrechen')}</button></div>}>
+      {t('{time} und {km} km gehen endgültig verloren.', { time: clockText(ride.seconds), km: km(ride.meters) })} {uploads?.of(ride.id)?.state === 'done' && t('Bei intervals.icu bleibt die Fahrt erhalten.')} {seiten.removeRideNote} {error}
+    </Hint>
+  );
+}
+
 /** `back`: aus der Liste geöffnet, nicht gerade beendet. */
 export function Summary({ ride, back }: { ride: FinishedRide; back?: boolean }) {
   const { profile } = useApp(), narrow = useNarrow();
@@ -109,6 +128,7 @@ export function Summary({ ride, back }: { ride: FinishedRide; back?: boolean }) 
               : <><strong style={{ fontWeight: 600 }}>{t('Wird hochgeladen …')}</strong><p>{t('Du kannst die Seite schon verlassen.')}</p></>}</div>
           <a className="leise" href="#/profil">{t('Im Profil ändern')}</a></section>
       </div>}
+      <RemoveRide key={ride.summary.id} ride={ride.summary} />
     </Page>
   );
 }

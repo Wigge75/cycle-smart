@@ -27,6 +27,8 @@ export class Uploads {
   private current: string | null = null;
   private flushing = false;
   private readonly tried = new Set<string>();
+  /** Gelöschte Fahrten. Ein Versuch, der gerade läuft, trägt sie nicht wieder ein. */
+  private readonly removed = new Set<string>();
   private readonly listeners = new Set<() => void>();
   constructor(store: FileStore, intervals: Pick<Intervals, 'of' | 'upload'>, read: (id: string) => Promise<Journal | null>, nameOf = (name: string) => name) {
     this.store = store; this.intervals = intervals; this.read = read; this.nameOf = nameOf;
@@ -45,7 +47,7 @@ export class Uploads {
 
   /** Merkt die Fahrt vor und versucht es gleich. */
   async send(rideId: string, profileId: string) {
-    this.tried.delete(rideId);
+    this.tried.delete(rideId); this.removed.delete(rideId);
     await this.save({ ...this.all, [rideId]: { profileId, state: 'waiting', why: null, unpaired: false } });
     await this.flush();
   }
@@ -53,6 +55,13 @@ export class Uploads {
   async forget(profileId: string) {
     const kept = Object.entries(this.all).filter(([, u]) => u.profileId !== profileId || u.state === 'done');
     if (kept.length < Object.keys(this.all).length) await this.save(Object.fromEntries(kept));
+  }
+  /** Vergisst eine gelöschte Fahrt. Was schon angekommen ist, bleibt bei intervals.icu. */
+  async remove(rideId: string) {
+    this.removed.add(rideId);
+    if (!this.all[rideId]) return;
+    const { [rideId]: _, ...rest } = this.all;
+    await this.save(rest);
   }
   /** Versucht alles Wartende einmal, der Reihe nach. */
   async flush() {
@@ -81,6 +90,7 @@ export class Uploads {
       // Netz und Schlüssel können sich bessern, eine abgelehnte oder unlesbare Fahrt nicht
       result = { profileId, state: e instanceof IntervalsError && e.problem !== 'rejected' ? 'waiting' : 'failed', why, unpaired: false };
     } finally { this.current = null; this.changed(); }
+    if (this.removed.has(id)) return;
     // Wurde der Upload inzwischen abgeschaltet, zählt nur noch, was schon angekommen ist
     if (result.state === 'done' || this.all[id]) await this.save({ ...this.all, [id]: result });
   }
