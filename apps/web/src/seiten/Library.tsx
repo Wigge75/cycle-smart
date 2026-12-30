@@ -4,6 +4,7 @@ import { groupSteps, hardness, workoutPeak, workoutSeconds, type Step, type Work
 import { importFiles, isOwn, load, sortedTags, tagsOf, useLibrary } from '../app/library.ts';
 import { typeOptions } from '../app/types.ts';
 import { ownWorkouts } from '../app/platform.ts';
+import { seiten } from '../app/zusatzSeiten.tsx';
 import type { ImportResult } from '../speicher/workouts.ts';
 import { navigate, useApp, useNarrow, usePath } from '../app/context.ts';
 import { devices, useConnection } from '../app/devices.ts';
@@ -57,6 +58,13 @@ export function Library() {
   const shown = chosen ?? hits[0], detail = narrow && !!chosen;
 
   const [editing, setEditing] = useState<string | null>(null);
+  /** Trainings, nach deren Löschen gerade gefragt wird. */
+  const [removing, setRemoving] = useState<{ workouts: Workout[]; all: boolean } | null>(null);
+  // Nur mit Filter: So lässt sich ein versehentlich geladener Ordner entfernen, ohne dass immer ein Knopf für alle dasteht
+  const own = useMemo(() => (Object.values(filter).some(Boolean) ? hits.filter(isOwn) : []), [filter, hits]);
+  useEffect(() => { setRemoving(null); }, [filter, shown?.id]);
+  const removed = () => { setRemoving(null); setResult(null); if (chosen) navigate('bibliothek', true); };
+  const question = (all: boolean) => removing?.all === all && <RemoveWorkouts workouts={removing.workouts} profileId={profile.id} onDone={removed} onCancel={() => setRemoving(null)} />;
   const change = (f: Partial<typeof EMPTY>) => { setFilter({ ...filter, ...f }); if (chosen) navigate('bibliothek', true); };
   const clear = () => { change(EMPTY); search.current?.focus(); };
   // Am Handy öffnet die Vorschau als eigene Ansicht, zurück geht es an dieselbe Stelle der Liste
@@ -85,10 +93,12 @@ export function Library() {
         <div>
           <div className="zeile"><p role="status">{t(hits.length === 1 ? '1 Training' : '{n} Trainings', { n: hits.length })}</p>
             {Object.values(filter).some(Boolean) && <button className="leise" type="button" onClick={clear}>{t('Filter löschen')}</button>}
+            {own.length > 1 && !removing && <button className="leise" type="button" onClick={() => setRemoving({ workouts: own, all: true })}>{t('{n} eigene löschen', { n: own.length })}</button>}
             <button className="leise" type="button" disabled={loading} onClick={() => picker.current?.click()}>{loading ? t('Lädt …') : t('MRC-Dateien laden')}</button>
             <button className="leise nur-mac" type="button" disabled={loading} onClick={() => folder.current?.click()}>{t('Ordner laden')}</button>
             <input ref={(el) => { folder.current = el; el?.setAttribute('webkitdirectory', ''); }} type="file" multiple hidden aria-label={t('Ordner mit MRC-Dateien')} onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; void importChosen(files); }} />
             <input ref={picker} type="file" multiple accept=".mrc" hidden aria-label={t('MRC-Dateien')} onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; void importChosen(files); }} /></div>
+          {question(true)}
           {importError && <p role="alert">{t('Laden fehlgeschlagen: {why}', { why: importError })}</p>}
           {result && <ImportNote result={result} onClose={() => setResult(null)} />}
           <div className="liste">
@@ -114,7 +124,9 @@ export function Library() {
           <ul className="ablauf">{groupSteps(shown.steps).map((b, i) => <li key={i}><b>{b.repeat > 1 && `${b.repeat} ×`}</b><span>{b.steps.map((s) => stepText(s, profile.ftp)).join(t(', dann '))}</span></li>)}</ul>
           <div className="reihe">{ready ? <button className="knopf haupt" type="button" onClick={() => startRide(shown)}>{t('Training starten')}</button>
             : <a className="knopf haupt" href="#/geraete">{t('Trainer verbinden')}</a>}
-            {isOwn(shown) && editing !== shown.id && <button className="leise" type="button" onClick={() => setEditing(shown.id)}>{t('Titel und Schlagworte')}</button>}</div>
+            {isOwn(shown) && editing !== shown.id && <button className="leise" type="button" onClick={() => { setRemoving(null); setEditing(shown.id); }}>{t('Titel und Schlagworte')}</button>}
+            {isOwn(shown) && editing !== shown.id && !removing && <button className="leise" type="button" onClick={() => setRemoving({ workouts: [shown], all: false })}>{t('Training löschen')}</button>}</div>
+          {question(false)}
           {isOwn(shown) && editing === shown.id && <EditWorkout key={shown.id} workout={shown} onClose={() => setEditing(null)} />}
         </>}</section>
       </div>
@@ -135,6 +147,21 @@ function ImportNote({ result: { added, known, failed, renamed }, onClose }: { re
       <button className="knopf" type="button" onClick={onClose}>{renamed.length ? t('Alte behalten') : t('OK')}</button></div>}>
       {parts && <>{parts}. </>}{failed.slice(0, 3).map((f) => `${f.name}: ${tr(f.why)}`).join('. ')}{failed.length > 3 && ' …'}
       {renamed.length > 0 && <>{t(renamed.length === 1 ? '1 vorhandenes Training hat in den neuen Dateien einen anderen Titel.' : '{n} vorhandene Trainings haben in den neuen Dateien einen anderen Titel.', { n: renamed.length })} </>}{error}
+    </Hint>
+  );
+}
+
+function RemoveWorkouts({ workouts, profileId, onDone, onCancel }: { workouts: Workout[]; profileId: string; onDone: () => void; onCancel: () => void }) {
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const run = async () => {
+    setBusy(true); setError('');
+    try { await ownWorkouts.remove(workouts.map((w) => w.id), profileId); onDone(); } catch (e) { setError(t('Fehlgeschlagen: {why}', { why: errorText(e) })); setBusy(false); }
+  };
+  return (
+    <Hint title={workouts.length === 1 ? t('„{name}“ löschen?', { name: workouts[0]!.name }) : t('{n} eigene Trainings löschen?', { n: workouts.length })} action={<div className="reihe">
+      <button className="knopf" type="button" disabled={busy} onClick={() => void run()}>{busy ? t('Löscht …') : t('Ja, löschen')}</button>
+      <button className="leise" type="button" disabled={busy} onClick={onCancel}>{t('Abbrechen')}</button></div>}>
+      {t('Deine Fahrten bleiben erhalten.')} {seiten.removeWorkoutsNote} {error}
     </Hint>
   );
 }

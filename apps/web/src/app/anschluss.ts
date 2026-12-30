@@ -67,4 +67,6 @@ export interface ZusatzSeiten {
   ProfileSections: ComponentType | null;
   /** Steht in der Zusammenfassung an der Stelle des Uploads. */
   SummarySection: ComponentType<{ ride: FinishedRide }> | null;
+  /** Zusatz in der Rückfrage vor dem Löschen von Trainings, etwa dass es auch für andere Geräte gilt. */
+  removeWorkoutsNote: string | null;
 }

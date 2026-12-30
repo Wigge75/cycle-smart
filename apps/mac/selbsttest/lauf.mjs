@@ -109,6 +109,7 @@ try {
 
   // Geplantes Training fahren, die Fahrt geht von selbst zu intervals.icu
   await run('teil8', null, { folder: fresh, args: ['--intervals', `http://127.0.0.1:${icu.address().port}`], values: `const KEY = '${KEY}';\n` });
+  assert.deepEqual(readdirSync(join(fresh, 'trainings')), [], 'gelöschte Trainings sind auch von der Festplatte weg');
   assert.equal(uploaded.length, 2, 'jede Fahrt kommt genau einmal an'); assert.ok(uploaded.every((u) => u.ok && u.url.pathname === '/api/v1/athlete/0/activities'));
   const [auto, byHand] = uploaded.map((u) => ({ query: Object.fromEntries(u.url.searchParams), seconds: readFit(u.file).record.length }));
   assert.equal(auto.query.paired_event_id, '1', 'dem geplanten Training zugeordnet'); assert.equal(auto.query.name, 'Schwelle geplant'); assert.ok(auto.seconds >= 5);
