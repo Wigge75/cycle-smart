@@ -30,16 +30,16 @@ cat > "$C/Info.plist" <<P
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.healthcare-fitness</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSBluetoothAlwaysUsageDescription</key><string>Connects your smart trainer and chest strap for your workout.</string>
+<key>NSBluetoothAlwaysUsageDescription</key><string>Connects your smart trainer, chest strap and clicker for your workout.</string>
 <key>NSMicrophoneUsageDescription</key><string>Listens for your commands while you ride if you turn on voice control. Nothing is recorded.</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>Recognizes your commands on this Mac. The sound never leaves it.</string>
 </dict></plist>
 P
 mkdir "$C/Resources/de.lproj" "$C/Resources/en.lproj"
-echo 'NSBluetoothAlwaysUsageDescription = "Verbindet Smart-Trainer und Brustgurt für dein Training.";
+echo 'NSBluetoothAlwaysUsageDescription = "Verbindet Smart-Trainer, Brustgurt und Klicker für dein Training.";
 NSMicrophoneUsageDescription = "Hört während der Fahrt auf deine Befehle, wenn du die Sprachsteuerung einschaltest. Nichts wird aufgenommen.";
 NSSpeechRecognitionUsageDescription = "Erkennt deine Befehle auf diesem Mac. Der Ton verlässt ihn nicht.";' > "$C/Resources/de.lproj/InfoPlist.strings"
-echo 'NSBluetoothAlwaysUsageDescription = "Connects your smart trainer and chest strap for your workout.";
+echo 'NSBluetoothAlwaysUsageDescription = "Connects your smart trainer, chest strap and clicker for your workout.";
 NSMicrophoneUsageDescription = "Listens for your commands while you ride if you turn on voice control. Nothing is recorded.";
 NSSpeechRecognitionUsageDescription = "Recognizes your commands on this Mac. The sound never leaves it.";' > "$C/Resources/en.lproj/InfoPlist.strings"
 # Ohne Apple-Konto signiert. Die feste Anforderung sorgt dafür, dass macOS die Erlaubnis für Bluetooth und Mikrofon nach einem Neubau behält.

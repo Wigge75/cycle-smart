@@ -1,6 +1,7 @@
 // Funk über die Mac-App: bildet `Gatt` und die Suche auf die Swift-Brücke ab. Gegenstück: apps/mac/Bluetooth.swift
+import { CLICK, clickSide } from './click.ts';
 import { SERVICE } from './ftms.ts';
-import type { DeviceKind, FoundDevice, Gatt, GattConnection, Scanner } from './gatt.ts';
+import type { DeviceKind, FoundDevice, Gatt, GattConnection, GattId, Scanner } from './gatt.ts';
 
 export interface NativeBridge {
   call(op: string, args?: Record<string, unknown>): Promise<unknown>;
@@ -9,18 +10,19 @@ export interface NativeBridge {
 export type NativeEvent =
   | { type: 'value'; id: string; service: string; characteristic: string; value: string }
   | { type: 'lost'; id: string }
-  | { type: 'found'; id: string; name: string; signal: number; services: string[] }
+  | { type: 'found'; id: string; name: string; signal: number; services: string[]; /** Geräteart aus den Herstellerdaten von Zwift. */ zwift?: number }
   | { type: 'voice'; command: 'up' | 'down' | 'pause' | 'resume' }
   /** `null`: hört wieder zu. */
   | { type: 'voiceState'; problem: string | null };
 
-const uuid = (n: number) => n.toString(16).padStart(4, '0');
+const uuid = (n: GattId) => (typeof n === 'string' ? n : n.toString(16).padStart(4, '0'));
 const encode = (b: Uint8Array) => btoa(String.fromCharCode(...b));
 const decode = (s: string) => new DataView(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer);
 
 const MATCH: Record<DeviceKind, { services: string[]; name: RegExp }> = {
   trainer: { services: [uuid(SERVICE.fitnessMachine), uuid(SERVICE.cyclingPower)], name: /^(Wahoo )?KICKR/i },
   heartRate: { services: [uuid(SERVICE.heartRate)], name: /^HRM/i },
+  remote: { services: [uuid(CLICK.service)], name: /^Zwift Click/i },
 };
 
 /** Der KICKR CORE sendet auch einen Pulsdienst. Als Brustgurt gewählt, teilten sich beide eine Verbindung und trennten sich gegenseitig. */
@@ -42,7 +44,7 @@ export class NativeGatt implements Gatt, Scanner {
         const m = MATCH[this.search.kind];
         if (isTrainerName(e.name) || e.services.some((s) => MATCH.trainer.services.includes(s))) this.trainers.add(e.id);
         if (this.search.kind === 'heartRate' && this.trainers.has(e.id)) return;
-        if (e.services.some((s) => m.services.includes(s)) || m.name.test(e.name)) this.search.onFound({ id: e.id, name: e.name || 'Ohne Namen', signal: e.signal });
+        if (e.services.some((s) => m.services.includes(s)) || m.name.test(e.name)) this.search.onFound({ id: e.id, name: e.name || 'Ohne Namen', signal: e.signal, ...(this.search.kind === 'remote' && { side: clickSide(e.zwift) }) });
       }
     });
   }
@@ -51,7 +53,7 @@ export class NativeGatt implements Gatt, Scanner {
     const listeners = new Map<string, (v: DataView) => void>();
     this.live.set(id, { onLost, listeners });
     await this.bridge.call('connect', { id });
-    const at = (service: number, characteristic: number) => ({ id, service: uuid(service), characteristic: uuid(characteristic) });
+    const at = (service: GattId, characteristic: GattId) => ({ id, service: uuid(service), characteristic: uuid(characteristic) });
     return {
       subscribe: async (s, c, listener) => { listeners.set(`${uuid(s)}/${uuid(c)}`, listener); await this.bridge.call('subscribe', at(s, c)); },
       read: async (s, c) => decode((await this.bridge.call('read', at(s, c))) as string),

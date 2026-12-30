@@ -13,7 +13,9 @@ type(document.getElementById('key'), 'falscher-schluessel'); await click('Connec
 
 go('geraete'); await sees('Not selected yet'); english('Geräte'); const row = (i) => document.querySelectorAll('section.geraet')[i];
 await click('Smart trainer: Search'); await sees('Searching …'); english('Suche'); await click('KICKR SIM'); await until(() => row(0).innerText.includes('Connected'), 'KICKR verbunden');
-await click('Chest strap: Search'); await click('HRM SIM'); await until(() => row(1).innerText.includes('Connected'), 'Brustgurt verbunden'); english('Geräte verbunden'); picture('33-devices');
+await click('Chest strap: Search'); await click('HRM SIM'); await until(() => row(1).innerText.includes('Connected'), 'Brustgurt verbunden');
+await click('Clicker: Search'); await sees('Zwift Click SIM'); english('Klicker suchen'); picture('33a-clicker'); await wait(300); await click('Zwift Click SIM'); await until(() => row(2).innerText.includes('Connected'), 'Klicker verbunden');
+await click('Up: A'); await sees('Press a button …'); english('Tasten belegen'); await click('Up: Press a button …'); english('Geräte verbunden'); picture('33-devices');
 
 go('bibliothek'); await click('Start workout', await until(() => { const b = [...document.querySelectorAll('.liste button')].find((x) => x.innerText.includes('Selbsttest')); b?.click(); return b && document.querySelector('.vorschau'); }, 'Training gefunden'));
 const seconds = () => { const m = /(\d+):(\d\d) ridden/.exec(page()); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };

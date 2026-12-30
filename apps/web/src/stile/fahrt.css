@@ -103,7 +103,7 @@
   --schrift-1:22px;--schrift-2:20px;--schrift-3:16px;--knopf:clamp(64px,9*var(--vh),76px)}
   .mac{display:none!important}.handy{display:block!important}
   .seite{padding-block:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-bottom));gap:min(14px,1.5*var(--vh))}
-  .titel{display:block}.geraete{gap:16px;margin-top:2px}.geraete .weg{padding:1px 10px}.geraete i{width:10px;height:10px}
+  .titel{display:block}.geraete{flex-wrap:wrap;gap:4px 16px;margin-top:2px}.geraete .weg{padding:1px 10px}.geraete i{width:10px;height:10px}
   .kopf{align-items:flex-start}
   .haupt,.fuss{display:contents}
   .haupt>:first-child{order:1}.kopf{order:0}.linie{order:2}.neben{order:3}.werte,.hilfe{order:4}.profil{order:5}.steuer{order:6}

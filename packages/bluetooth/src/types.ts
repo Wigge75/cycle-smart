@@ -1,4 +1,4 @@
-// Gemeinsame Schnittstelle für Trainer und Pulsgurt. Die Oberfläche kennt nur diese Typen.
+// Gemeinsame Schnittstelle für Trainer, Pulsgurt und Klicker. Die Oberfläche kennt nur diese Typen.
 // Dahinter stecken CoreBluetooth (Mac-App), der Simulator (Demo) und Web Bluetooth (Browser).
 
 /**
@@ -51,4 +51,16 @@ export interface HeartRateData { at: number; bpm: number }
 
 export interface HeartRateMonitor extends Device {
   onData(listener: (data: HeartRateData) => void): Unsubscribe;
+}
+
+/** Fernbedienung am Lenker. Sie schläft bei Nichtgebrauch ein, der Zustand ist dann `reconnecting`. */
+export interface Remote extends Device {
+  /** Eine Taste wurde gedrückt. Halten meldet sie nur einmal. */
+  onPress(listener: (key: string) => void): Unsubscribe;
+  /** Hält sie wach, solange das an ist. Kostet Batterie, deshalb nur während der Fahrt. */
+  keepAwake(on: boolean): void;
+  /** Kurz weg, weil sie zum Wachhalten neu startet. Sie kommt ohne Tastendruck zurück. Änderungen meldet `onState`. */
+  readonly restarting: boolean;
+  /** Prozent, `null` solange unbekannt. Änderungen meldet `onState`. */
+  readonly battery: number | null;
 }

@@ -1,4 +1,4 @@
-// Selbsttest der Mac-App: echte Oberfläche, echte Swift-Brücke, echte Dateien, simulierter KICKR und Brustgurt.
+// Selbsttest der Mac-App: echte Oberfläche, echte Swift-Brücke, echte Dateien, simulierter KICKR, Brustgurt und Klicker.
 // Eigener Datenordner, die Fahrten des Nutzers bleiben unberührt. Prüft nicht den Funk. Dauer: rund 2 Minuten.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -63,6 +63,8 @@ try {
   console.log(`  Auf der Festplatte nach dem harten Beenden: ${killed.points.length} s, angezeigt waren ${shown} s`);
   assert.ok(killed.points.length >= shown - 1, 'höchstens eine Sekunde fehlt'); assert.equal(killed.endedAt, null);
   assert.ok(killed.points.some((p) => p.heartRate > 100) && killed.points.every((p) => p.trainerSpeed > 0 && p.powerSpeed > 0 && p.cadence > 0), 'alle Werte sind aufgezeichnet');
+  const { remote, keys } = JSON.parse(readFileSync(join(data, 'geraete.json'), 'utf8'));
+  assert.deepEqual([remote, keys], [{ id: 'KLICKER', name: 'Zwift Click SIM' }, { up: 'A', down: 'Z', awake: false }], 'Klicker und Tasten sind gemerkt');
   assert.ok(Math.max(...targets(commands())) === 220, 'die Wattgrenze gilt auch am Gerät');
 
   console.log('\nApp neu bauen'); execFileSync(join(here, '../bauen.sh'), { stdio: 'pipe' });

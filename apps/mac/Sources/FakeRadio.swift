@@ -1,10 +1,10 @@
 import Foundation
 
-/// Simulierter KICKR und Brustgurt für den Selbsttest. Prüft die Brücke zwischen Oberfläche und Swift, nicht den Funk.
+/// Simulierter KICKR, Brustgurt und Klicker für den Selbsttest. Prüft die Brücke zwischen Oberfläche und Swift, nicht den Funk.
 /// Schreibt jeden Befehl an den KICKR in eine Datei, damit der Test auch das Beenden der App prüfen kann.
 final class FakeRadio: Backend {
     var emit: ([String: Any]) -> Void = { _ in }
-    private var live: Set<String> = [], on: Set<String> = [], control = false, target = 0, power = 0.0, reachable = true
+    private var live: Set<String> = [], on: Set<String> = [], control = false, target = 0, power = 0.0, reachable = true, greeted = false
     private var timer: Timer?, exits: [String: [Data]] = [:], pedalling = true
     private let journal: URL
 
@@ -54,6 +54,9 @@ final class FakeRadio: Backend {
                 // Wie der echte KICKR CORE: bietet auch einen Pulsdienst an, darf aber nicht als Brustgurt erscheinen
                 emit(["type": "found", "id": "KICKR", "name": "KICKR SIM", "signal": 0, "services": ["180d"]])
                 emit(["type": "found", "id": "GURT", "name": "HRM SIM", "signal": -60, "services": ["180d"]])
+                // Der linke sendet stärker, darf aber nicht vor dem rechten stehen
+                emit(["type": "found", "id": "LINKS", "name": "Zwift Click L", "signal": -40, "services": ["fc82"], "zwift": zwiftType(Data([0x4a, 0x09, 0x0b])) ?? -1])
+                emit(["type": "found", "id": "KLICKER", "name": "Zwift Click SIM", "signal": -55, "services": ["fc82"], "zwift": zwiftType(Data([0x4a, 0x09, 0x0a])) ?? -1])
             }
         case "connect":
             guard reachable || id != "KICKR" else { return reply(nil, "nicht erreichbar") }
@@ -62,12 +65,22 @@ final class FakeRadio: Backend {
         case "disconnect": reply(true, nil); drop(id)
         case "subscribe": on.insert(id + c); reply(true, nil)
         case "read": reply(Data([0, 0, 0xd0, 7, 1, 0]).base64EncodedString(), nil)
+        case "write" where id == "KLICKER":
+            let v = Data(base64Encoded: a["value"] as? String ?? "") ?? Data()
+            reply(true, nil)
+            if v == Data([0x18]) { drop("KLICKER") } else { greeted = v == Data("RideOn".utf8) }
         case "write": write([UInt8](Data(base64Encoded: a["value"] as? String ?? "") ?? Data())); reply(true, nil)
         case "onExit": exits[id] = (a["values"] as? [String] ?? []).compactMap { Data(base64Encoded: $0) }; reply(true, nil)
         // Nur für den Selbsttest: Verbindung verlieren, nicht treten
         case "testDrop":
             reachable = false; drop("KICKR"); reply(true, nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + (a["seconds"] as? Double ?? 2)) { [self] in reachable = true }
+        // Klicker: Bitfeld drücken und loslassen
+        case "testPress":
+            let keys = "00000002-19ca-4651-86e5-fa29dcdd09d1", bits = (a["bits"] as? [Int] ?? []).map { UInt8($0) }
+            if greeted { push("KLICKER", "fc82", keys, [0x23, 8] + bits); push("KLICKER", "fc82", keys, [0x23, 8, 0xff, 0xff, 0xff, 0xff, 0x0f]) }
+            reply(true, nil)
+        case "testSleep": drop("KLICKER"); reply(true, nil)
         case "testPedal": pedalling = a["on"] as? Bool ?? true; reply(true, nil)
         default: reply(true, nil)
         }

@@ -11,6 +11,7 @@ Free Mac app for indoor cycling with a smart trainer. It controls the resistance
 ## What the app can do
 
 - **Ride:** follow a workout or ride freely at a power you choose. You can change the intensity while riding.
+- **Remote:** change intensity or target power with a Zwift Click v2 on the handlebar, see [Zwift Click](#zwift-click).
 - **Voice control:** “power up”, “power down”, “pause” and “resume”, can be turned on in the profile. Your Mac recognizes the commands itself. Not yet tested while riding with a fan and music.
 - **Workouts:** 15 examples are included. Load your own as MRC files, whole folders at once if you like.
 - **Safely saved:** every second goes straight to disk. You can continue, save or discard an interrupted ride.
@@ -32,6 +33,17 @@ Tested with a Wahoo KICKR CORE 2 and a Garmin HRM-Dual chest strap, so far in on
 - The FIT file imports into Garmin Connect, and planned workouts from intervals.icu appear.
 
 Only tested with simulated devices so far: continuing a ride after the app was closed or crashed. Other trainers that support the Bluetooth standard FTMS may work but have not been tested.
+
+### Zwift Click
+
+You do not need one to ride. Only the **right** clicker of the Zwift Click v2 works, the one with A, B, Y, Z and plus. According to other projects, the left one regularly has to be unlocked by Zwift. When searching, the app warns you if a clicker identifies as the left one.
+
+- **Setting up:** search for the clicker under “Devices” and press one of its buttons to wake it up.
+- **Buttons:** A goes up, Z goes down, both can be changed. One press changes 1 % in a workout and 5 W in a free ride. Holding counts once.
+- **Sleep:** it falls asleep about a minute after the last press, and your ride continues as normal. To wake it up, hold a button for about 4 seconds.
+- **Keep awake (experimental):** if you turn this on, the app restarts it during a ride after 45 seconds without a press. It is then gone for a few seconds. The command is not officially documented, so this is off by default.
+
+**Tested so far:** checked with a real Zwift Click v2 in a short test: searching including the warning about the left clicker, buttons, falling asleep, waking up and keeping it awake. A long ride with it is still to come.
 
 ## Installing
 
@@ -79,10 +91,10 @@ npm run mac-app-installieren
 | [apps/mac](apps/mac/Sources/main.swift) | Mac app in Swift: window, Bluetooth, files |
 | [apps/web](apps/web/src/App.tsx) | Interface and ride control |
 | [packages/core](packages/core/src/index.ts) | Workouts, ride logic, metrics, FIT file |
-| [packages/bluetooth](packages/bluetooth/src/types.ts) | Trainer and chest strap, reconnecting, simulator |
+| [packages/bluetooth](packages/bluetooth/src/types.ts) | Trainer, chest strap and clicker, reconnecting, simulator |
 
 Code comments are in German. Interface texts are written in German in the code, with the English versions in [en.ts](apps/web/src/app/en.ts). The type check and tests report any that are missing.
 
 ## License
 
-[MIT](LICENSE) for the code of this project. Bundled packages keep their own licenses: React (MIT) and the Hanken Grotesk font (OFL 1.1), see [license texts](apps/web/public/THIRD-PARTY-LICENSES.txt). FIT files are written by the project's own code. Cycle Smart is not affiliated with Wahoo, Garmin or intervals.icu.
+[MIT](LICENSE) for the code of this project. Bundled packages keep their own licenses: React (MIT) and the Hanken Grotesk font (OFL 1.1), see [license texts](apps/web/public/THIRD-PARTY-LICENSES.txt). FIT files are written by the project's own code. Cycle Smart is not affiliated with or endorsed by Zwift, Wahoo, Garmin or intervals.icu.

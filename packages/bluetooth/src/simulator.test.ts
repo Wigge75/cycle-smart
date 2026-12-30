@@ -51,3 +51,9 @@ test('Belegt durch eine andere App: Verbinden schlägt fehl, danach klappt es', 
   const failed = assert.rejects(t.sim.trainer.connect()); t.run(2); await failed; assert.equal(t.sim.trainer.state, 'occupied');
   t.sim.occupied = false; const ok = t.sim.trainer.connect(); t.run(2); await ok; assert.equal(t.sim.trainer.state, 'connected');
 });
+test('Klicker: schläft, bis eine Taste ihn weckt, diese zählt mit', async () => {
+  const t = setup(), pressed: string[] = []; t.sim.remote.onPress((k) => pressed.push(k));
+  t.sim.press('A'); void t.sim.remote.connect(); t.run(2); assert.equal(t.sim.remote.state, 'connected'); t.sim.press('A');
+  t.sim.sleepRemote(); t.run(600); assert.equal(t.sim.remote.state, 'reconnecting'); assert.deepEqual(pressed, ['A']);
+  t.sim.press('Z'); t.run(2); assert.equal(t.sim.remote.state, 'connected'); assert.deepEqual(pressed, ['A', 'Z']);
+});

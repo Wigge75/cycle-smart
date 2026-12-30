@@ -1,18 +1,19 @@
-// Echter Trainer und echter Pulsgurt hinter der gemeinsamen Schnittstelle.
+// Echter Trainer, echter Pulsgurt und echter Klicker hinter der gemeinsamen Schnittstelle.
+import { CLICK, GREETING, parseBattery, parseKeys, RESTART } from './click.ts';
 import { Emitter } from './emitter.ts';
 import { CHARACTERISTIC as C, COMMAND, CONTROL_LOST, parseBikeData, parseHeartRate, parsePowerRange, parseReply, RESULT, RESULT_TEXT, SERVICE as S } from './ftms.ts';
 import type { Gatt, GattConnection, KnownDevice } from './gatt.ts';
 import { Link, OccupiedError, UnusableError } from './link.ts';
-import type { HeartRateData, HeartRateMonitor, Trainer, TrainerData } from './types.ts';
+import type { HeartRateData, HeartRateMonitor, Remote, Trainer, TrainerData } from './types.ts';
 
 const REPLY_MS = 4000;
 
 abstract class RealDevice {
   protected readonly link: Link;
   private readonly fallbackName: string;
-  constructor(name: string, gatt: Gatt, log: (text: string) => void) {
+  constructor(name: string, gatt: Gatt, log: (text: string) => void, patient = false) {
     this.fallbackName = name;
-    this.link = new Link({ label: name, gatt, log, setup: (c) => this.setup(c) });
+    this.link = new Link({ label: name, gatt, log, patient, setup: (c) => this.setup(c) });
   }
   get name() { return this.link.known?.name ?? this.fallbackName; }
   get state() { return this.link.state; }
@@ -176,4 +177,97 @@ export class BleHeartRateMonitor extends RealDevice implements HeartRateMonitor 
       });
     } catch (e) { throw /fehlt/.test(String(e)) ? new UnusableError('sendet keinen Puls über Bluetooth') : e; }
   }
+}
+
+/** So lange nach dem letzten Druck startet der Klicker neu, bevor er nach rund 60 s einschläft. */
+const RESTART_AFTER_MS = 45_000;
+/** Reagiert er so lange nicht auf den Befehl, wird nichts weiter erwartet. */
+const RESTART_REPLY_MS = 5_000;
+/** Ist er so lange nach dem Neustart nicht zurück, gilt er als eingeschlafen. */
+const RESTART_BACK_MS = 20_000;
+
+/** Zwift Click v2, der rechte. Er schläft rund eine Minute nach dem letzten Druck ein, regelmäßige Neustarts verhindern das. */
+export class ZwiftClick extends RealDevice implements Remote {
+  restarting = false;
+  battery: number | null = null;
+  private readonly presses = new Emitter<string>();
+  private readonly log: (text: string) => void;
+  private down = new Set<string>();
+  private connection: GattConnection | null = null;
+  private awake = false;
+  private activeAt = 0;
+  private droppedAt = 0;
+  private gaps: number[] = [];
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(gatt: Gatt, log: (text: string) => void) {
+    super('Klicker', gatt, log, true);
+    this.log = log;
+    this.link.onState((state) => {
+      if (state === 'connected') {
+        if (this.restarting && this.droppedAt) { this.gaps.push((Date.now() - this.droppedAt) / 1000); this.endRestart(); this.plan(); }
+        return;
+      }
+      this.connection = null;
+      if (state === 'disconnected' || state === 'occupied') this.endRestart();
+      else if (state === 'reconnecting' && this.restarting && !this.droppedAt) {
+        this.droppedAt = Date.now();
+        this.later(RESTART_BACK_MS, () => { this.log('Klicker: kam nach dem Neustart nicht zurück'); this.endRestart(); this.link.announce(); });
+      } else if (!this.restarting) clearTimeout(this.timer);
+    });
+  }
+
+  onPress(listener: (key: string) => void) { return this.presses.on(listener); }
+
+  keepAwake(on: boolean) {
+    if (on === this.awake) return;
+    this.awake = on;
+    if (!on && this.gaps.length) {
+      const text = (s: number) => s.toFixed(1).replace('.', ',');
+      this.log(`Klicker: ${this.gaps.length}-mal zum Wachhalten neu gestartet, im Mittel ${text(this.gaps.reduce((a, b) => a + b, 0) / this.gaps.length)} s weg, höchstens ${text(Math.max(...this.gaps))} s`);
+      this.gaps = [];
+    }
+    this.plan();
+  }
+
+  protected async setup(c: GattConnection) {
+    // Ohne `received()`: Der Klicker darf schweigen, das heißt nicht, dass die Verbindung fehlt
+    this.down = new Set();
+    try { await c.subscribe(CLICK.service, CLICK.keys, (v) => this.onMessage(v)); } catch (e) {
+      throw /fehlt/.test(String(e)) ? new UnusableError('ist kein Zwift Click v2') : e;
+    }
+    await c.subscribe(CLICK.service, CLICK.reply, (v) => this.onMessage(v)).catch(() => {});
+    await c.write(CLICK.service, CLICK.command, GREETING);
+    this.connection = c;
+    this.active();
+  }
+
+  /** Eine beim Verbinden noch gehaltene Taste zählt mit: So wirkt auch der Druck, der ihn weckt. */
+  private onMessage(v: DataView) {
+    const battery = parseBattery(v), keys = parseKeys(v);
+    if (battery !== null && battery !== this.battery) { this.battery = battery; this.link.announce(); }
+    if (!keys) return;
+    const fresh = [...keys].filter((k) => !this.down.has(k));
+    this.down = keys;
+    this.active();
+    for (const k of fresh) this.presses.emit(k);
+  }
+
+  private active() { this.activeAt = Date.now(); this.plan(); }
+  private later(ms: number, f: () => void) { clearTimeout(this.timer); this.timer = setTimeout(f, ms); }
+  /** Plant den nächsten Neustart, oder keinen. */
+  private plan() {
+    if (this.restarting) return; // die Rückkehr plant neu
+    clearTimeout(this.timer);
+    if (this.awake && this.connection) this.later(Math.max(0, this.activeAt + RESTART_AFTER_MS - Date.now()), () => this.restart());
+  }
+  private restart() {
+    if (!this.connection) return;
+    if (this.down.size) return this.active(); // nicht mitten im Halten
+    this.restarting = this.link.quiet = true; this.droppedAt = 0;
+    this.later(RESTART_REPLY_MS, () => { this.log('Klicker: reagiert nicht auf den Neustart'); this.endRestart(); });
+    // Beim Neustart kann die Bestätigung ausbleiben, es zählt nur der Abbruch
+    this.connection.write(CLICK.service, CLICK.command, RESTART).catch(() => {});
+  }
+  private endRestart() { clearTimeout(this.timer); this.restarting = this.link.quiet = false; this.droppedAt = 0; }
 }

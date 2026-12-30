@@ -7,6 +7,8 @@ import type { ConnectionState } from './types.ts';
 const ATTEMPT_MS = 15_000;
 const FIRST_PAUSE_MS = 500;
 const LONGEST_PAUSE_MS = 5_000;
+/** Ein schlafendes Gerät ist nach dem Wecken nur kurz da, deshalb hier kaum Pausen. */
+const PATIENT_PAUSE_MS = 1_000;
 /** Kommen so lange keine Werte, obwohl vorher welche kamen, gilt die Verbindung als verloren. */
 export const SILENCE_MS = 10_000;
 /** Kommt der Sekundentakt so viel zu spät, hat das Gerät mit der App geschlafen. */
@@ -25,6 +27,8 @@ export interface LinkOptions {
   gatt: Gatt;
   setup: (connection: GattConnection) => Promise<void>;
   log: (text: string) => void;
+  /** Das Gerät schläft zwischendurch: Der Funk wartet ohne Zeitgrenze, bis es sich meldet. Nur das Einrichten ist begrenzt. */
+  patient?: boolean;
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -33,6 +37,8 @@ export class Link {
   state: ConnectionState = 'disconnected';
   problem: string | null = null;
   known: KnownDevice | null = null;
+  /** Erwartete Abbrüche nicht ins Protokoll schreiben. */
+  quiet = false;
   private readonly o: LinkOptions;
   private readonly changes = new Emitter<ConnectionState>();
   /** Zählt jeden Aufbau und jedes Trennen; ältere Abläufe erkennen daran, dass sie überholt sind. */
@@ -65,6 +71,9 @@ export class Link {
     this.settle(new Error('Verbinden abgebrochen'));
   }
 
+  /** Meldet denselben Zustand noch einmal, wenn sich am Gerät etwas anderes geändert hat. */
+  announce() { this.changes.emit(this.state); }
+
   /** Aufrufen, wenn Werte ankommen. */
   received() { this.lastData = Date.now(); }
 
@@ -86,7 +95,7 @@ export class Link {
   private lost(reason: string) {
     clearInterval(this.watchdog);
     this.lostAt = Date.now();
-    this.o.log(`${this.o.label}: ${reason}`);
+    if (!this.quiet) this.o.log(`${this.o.label}: ${reason}`);
     this.set('reconnecting');
     void this.run(++this.generation, false);
   }
@@ -100,7 +109,7 @@ export class Link {
       try {
         await this.attempt(id, generation);
         if (!current()) return;
-        this.o.log(`${this.o.label}: ${this.lostAt === null ? `verbunden mit „${this.known!.name}“` : `nach ${((Date.now() - this.lostAt) / 1000).toFixed(1).replace('.', ',')} s wieder verbunden`}`);
+        if (!this.quiet) this.o.log(`${this.o.label}: ${this.lostAt === null ? `verbunden mit „${this.known!.name}“` : `nach ${((Date.now() - this.lostAt) / 1000).toFixed(1).replace('.', ',')} s wieder verbunden`}`);
         this.lostAt = null; this.problem = null; this.lastData = null;
         this.watch();
         this.set('connected');
@@ -122,7 +131,7 @@ export class Link {
         this.changes.emit(this.state); // damit die Oberfläche den Grund zeigt
         await this.sleep(pause);
         if (!current()) return;
-        pause = Math.min(LONGEST_PAUSE_MS, pause * 2);
+        pause = Math.min(this.o.patient ? PATIENT_PAUSE_MS : LONGEST_PAUSE_MS, pause * 2);
       }
     }
   }
@@ -130,14 +139,15 @@ export class Link {
   private async attempt(id: string, generation: number) {
     let timer: ReturnType<typeof setTimeout> | undefined, open = true;
     const failed = new Promise<never>((_, fail) => {
-      timer = setTimeout(() => fail(new Error('antwortet nicht')), ATTEMPT_MS);
+      const limit = () => { timer = setTimeout(() => fail(new Error('antwortet nicht')), ATTEMPT_MS); };
+      if (!this.o.patient) limit();
       const onLost = () => {
         if (generation !== this.generation) return;
         if (this.state === 'connected') { if (open) this.lost('Verbindung verloren'); }
         else fail(new Error('Verbindung beim Aufbau abgerissen'));
         open = false;
       };
-      void this.o.gatt.connect(id, onLost).then(async (c) => { if (generation === this.generation && open) { await this.o.setup(c); ready(); } }).catch(fail);
+      void this.o.gatt.connect(id, onLost).then(async (c) => { if (generation !== this.generation || !open) return; if (this.o.patient) limit(); await this.o.setup(c); ready(); }).catch(fail);
     });
     let ready!: () => void;
     const done = new Promise<void>((r) => { ready = r; });
