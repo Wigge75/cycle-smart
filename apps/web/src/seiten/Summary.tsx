@@ -11,6 +11,8 @@ import { Page } from '../bausteine/Page.tsx';
 import { RideChart } from '../bausteine/WorkoutChart.tsx';
 import { log } from '../speicher/protocol.ts';
 import { plannedEvent } from '../speicher/uploads.ts';
+import { seiten } from '../app/zusatzSeiten.tsx';
+import { zusatz } from '../app/zusatz.ts';
 import { SHARE_HINT } from './DataSection.tsx';
 import { Fault } from './ProfilePage.tsx';
 
@@ -18,7 +20,7 @@ import { Fault } from './ProfilePage.tsx';
 function protocolText({ journal: { head, log, endedAt }, summary: s }: FinishedRide) {
   const time = (at: number) => new Date(at).toLocaleTimeString(locale);
   return [
-    t('Cycle Smart {app}, Fahrt {id}: {name}', { app: head.app, id: head.id, name: rideName(s.name) }),
+    t('{title} {app}, Fahrt {id}: {name}', { title: zusatz.name, app: head.app, id: head.id, name: rideName(s.name) }),
     t('{date}, {from} bis {to}, gefahren {time}', { date: dateText(new Date(head.startedAt)), from: time(head.startedAt), to: endedAt ? time(endedAt) : t('offen'), time: clockText(s.seconds) }),
     t('Strecke {km} km, Ø {watts} W, Ø Puls {bpm}', { km: (s.meters / 1000).toFixed(2), watts: s.power === null ? '–' : Math.round(s.power), bpm: s.heartRate === null ? '–' : Math.round(s.heartRate) }),
     t('Geräte: {trainer}, {belt}', { trainer: head.trainer, belt: head.heartRateMonitor ?? t('ohne Brustgurt') }), '',
@@ -64,7 +66,7 @@ function Saved({ ride }: { ride: FinishedRide }) {
         <p role={file.failed ? 'alert' : 'status'} className={file.text ? undefined : 'soft'}>{file.text ? <strong style={{ fontWeight: 600 }}>{file.text}</strong> : t('Gespeichert ist die Fahrt schon. Die Datei ist für Garmin Connect, Strava und andere Plattformen.')}</p>
         {onAppleTouch && <p className="soft">{SHARE_HINT}</p>}
         <ImportSteps /></section>
-      <div style={{ display: 'grid', gap: 28 }}><UploadSection key={ride.journal.head.id} ride={ride} /><section className="icu"><h2>{t('Protokoll')}</h2><p>{t('Verbindungen, Abbrüche und Fehler dieser Fahrt.')}</p>
+      <div style={{ display: 'grid', gap: 28 }}>{seiten.SummarySection ? <seiten.SummarySection key={ride.journal.head.id} ride={ride} /> : uploads && <UploadSection key={ride.journal.head.id} ride={ride} />}<section className="icu"><h2>{t('Protokoll')}</h2><p>{t('Verbindungen, Abbrüche und Fehler dieser Fahrt.')}</p>
         <div className="reihe"><button className="knopf" type="button" onClick={copy}>{t('Protokoll kopieren')}</button><span role="status" className="soft">{note}</span></div></section></div>
     </div>
   );

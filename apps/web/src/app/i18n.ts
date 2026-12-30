@@ -1,6 +1,7 @@
 // Sprache der Oberfläche. Im Quelltext stehen die deutschen Texte, en.ts enthält zu jedem die englische Fassung.
 // Die Sprache steht beim Laden der Seite fest, ein Wechsel lädt sie neu.
 import { EN, EN_MESSAGES } from './en.ts';
+import { zusatz } from './zusatz.ts';
 
 export type Language = 'de' | 'en';
 /** `auto`: Deutsch auf deutschen Systemen, sonst Englisch. */
@@ -9,7 +10,7 @@ export type Text = keyof typeof EN;
 type Names<S extends string> = S extends `${string}{${infer N}}${infer Rest}` ? N | Names<Rest> : never;
 type Values = Record<string, string | number>;
 
-const KEY = 'cycle-smart-sprache';
+const KEY = `${zusatz.prefix}-sprache`;
 const pick = (choice: string | null | undefined): LanguageChoice => (choice === 'de' || choice === 'en' ? choice : 'auto');
 export const languageFor = (choice: LanguageChoice, system: string): Language => (choice !== 'auto' ? choice : /^de\b/i.test(system) ? 'de' : 'en');
 

@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { JOURNAL_VERSION, Ride, summarize, type Journal, type RideSummary, type Workout } from '@cycling/core';
 import { AppContext, finishedRide, navigate, restoreRide, SILENCE_MS, useMedia, usePath, type AppState, type FinishedRide } from './app/context.ts';
 import { clock, connectAll, devices, simulator } from './app/devices.ts';
-import { demo, intervals, keepAwake, ownWorkouts, stopsWhenHidden, store, uploads } from './app/platform.ts';
+import { demo, intervals, keepAwake, ownWorkouts, stopsWhenHidden, store, sync, uploads } from './app/platform.ts';
 import { loadProfiles, rememberedProfile, rememberProfile, riderOf, saveProfiles, type Profile } from './app/profiles.ts';
 import { clockText } from './app/format.ts';
 import { errorText, t } from './app/i18n.ts';
+import { addProfile, addRides, takeProfile } from './app/merge.ts';
+import { zusatz } from './app/zusatz.ts';
 import { PrototypeBar } from './app/PrototypeBar.tsx';
 import { RideController } from './fahrt/controller.ts';
 import { RideScreen } from './fahrt/RideScreen.tsx';
@@ -25,8 +27,8 @@ const TITLES: Record<string, string> = { start: t('Start'), bibliothek: t('Bibli
 
 /** Das Protokoll einer Fahrt beginnt mit dem Verbinden kurz davor. */
 const LOG_BEFORE_MS = 15 * 60_000;
-/** So oft holt die App den Kalender neu. */
-const CALENDAR_EVERY_MS = 10 * 60_000;
+/** So oft holt die App den Kalender neu und gleicht ab. */
+const REFRESH_EVERY_MS = 10 * 60_000;
 const rideId = (at: number) => { const d = new Date(at - new Date(at).getTimezoneOffset() * 60_000); return `${d.toISOString().slice(0, 19).replace('T', '_').replaceAll(':', '-')}_${Math.random().toString(36).slice(2, 5)}`; };
 
 export function App({ archive, start }: { archive: RideArchive; start: { profiles: Profile[]; rides: ArchiveContent } }) {
@@ -46,7 +48,7 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
   useLayoutEffect(() => { document.documentElement.dataset.thema = dark ? 'dunkel' : 'hell'; }, [dark]);
 
   const choose = (p: Profile) => { setProfileId(p.id); navigate('start', true); };
-  const createProfile = (p: Profile) => { const next = [...profiles, p]; setProfiles(next); saveProfiles(next); choose(p); };
+  const createProfile = (p: Profile) => { const next = addProfile(profiles, p); setProfiles(next); saveProfiles(next); choose(p); };
   /** Danach gilt, was auf der Festplatte steht: Der Import ergänzt dort nur Fehlendes. */
   const importData = useCallback(async (file: File) => {
     const result = await importAll(store, new Uint8Array(await file.arrayBuffer())), next = await loadProfiles();
@@ -56,7 +58,7 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
     return result;
   }, [archive]);
   const updateProfile = useCallback((changes: Partial<Profile>) => setProfiles((all) => {
-    const next = all.map((p) => (p.id === profileId ? { ...p, ...changes } : p));
+    const next = all.map((p) => (p.id === profileId ? { ...p, ...changes, changedAt: Date.now() } : p));
     saveProfiles(next);
     return next;
   }), [profileId]);
@@ -69,7 +71,7 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
     setLastRide(finishedRide(journal));
     navigate('zusammenfassung', true);
     const { id, rider } = journal.head;
-    if (intervals?.of(rider.id) && profiles.find((p) => p.id === rider.id)?.upload) uploads!.send(id, rider.id).catch((e: unknown) => log(`Hochladen: ${errorText(e)}`));
+    if (uploads && intervals?.of(rider.id) && profiles.find((p) => p.id === rider.id)?.upload) uploads.send(id, rider.id).catch((e: unknown) => log(`Hochladen: ${errorText(e)}`));
   }, [profiles]);
   /** Erst wenn die Fahrt sicher gespeichert ist, verschwindet der Fahrbildschirm. */
   const end = useCallback(async (save: boolean) => {
@@ -120,14 +122,27 @@ export function App({ archive, start }: { archive: RideArchive; start: { profile
   // Kalender und wartende Uploads: beim Start, sobald das Netz wieder da ist und alle paar Minuten. Nie während einer Fahrt
   useEffect(() => {
     if (!intervals || active || !profileId) return;
-    const refresh = () => { intervals!.refresh(profileId).catch((e: unknown) => log(`Kalender: ${errorText(e)}`)); uploads!.flush().catch((e: unknown) => log(`Hochladen: ${errorText(e)}`)); };
+    const refresh = () => { intervals!.refresh(profileId).catch((e: unknown) => log(`Kalender: ${errorText(e)}`)); uploads?.flush().catch((e: unknown) => log(`Hochladen: ${errorText(e)}`)); };
     refresh();
-    const timer = setInterval(refresh, CALENDAR_EVERY_MS);
+    const timer = setInterval(refresh, REFRESH_EVERY_MS);
     addEventListener('online', refresh);
     return () => { clearInterval(timer); removeEventListener('online', refresh); };
   }, [active, profileId]);
+  useEffect(() => sync?.listen({
+    profile: (sent, next) => setProfiles((all) => { const changed = takeProfile(all, sent, next); if (changed !== all) saveProfiles(changed); return changed; }),
+    rides: (rides) => setFinished((all) => addRides(all, rides)),
+  }), []);
+  const workoutVersion = useSyncExternalStore(ownWorkouts.subscribe, () => ownWorkouts.version);
+  useEffect(() => {
+    if (!sync || active) return;
+    const run = () => sync!.run(profiles, finished);
+    run();
+    const timer = setInterval(run, REFRESH_EVERY_MS);
+    addEventListener('online', run);
+    return () => { clearInterval(timer); removeEventListener('online', run); };
+  }, [active, finished, profiles, workoutVersion]);
   const title = active ? t('Fahrt') : profile ? TITLES[page] : t('Profil wählen');
-  useEffect(() => { document.title = `${title ?? t('Start')} – Cycle Smart`; scrollTo(0, 0); }, [title]);
+  useEffect(() => { document.title = `${title ?? t('Start')} – ${zusatz.name}`; scrollTo(0, 0); }, [title]);
 
   const app = useMemo<AppState | null>(() => profile && {
     profile, updateProfile, importData, dark, lastRide, rides: finished.filter((r) => r.riderId === profile.id),

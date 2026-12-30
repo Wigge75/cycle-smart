@@ -3,6 +3,8 @@
 import type { NativeBridge, NativeEvent } from '@cycling/bluetooth';
 import { RideArchive } from '../speicher/archive.ts';
 import { log } from '../speicher/protocol.ts';
+import type { Calendar } from './anschluss.ts';
+import { zusatz } from './zusatz.ts';
 import { Intervals, webIntervals, type IntervalsCall } from '../speicher/intervals.ts';
 import { Uploads } from '../speicher/uploads.ts';
 import { WorkoutStore } from '../speicher/workouts.ts';
@@ -38,13 +40,17 @@ function createBridge(mac: MessageHandler): NativeBridge {
   };
 }
 export const bridge = handler ? createBridge(handler) : null;
-export const store: FileStore = bridge && !demo ? new NativeStore((op, args) => bridge.call(op, args)) : inBrowserApp && !demo ? new WebStore() : new MemoryStore();
+export const store: FileStore = bridge && !demo ? new NativeStore((op, args) => bridge.call(op, args)) : inBrowserApp && !demo ? new WebStore(zusatz.database) : new MemoryStore();
 
 export const ownWorkouts = new WorkoutStore(store);
 const base64 = (bytes: Uint8Array) => { let binary = ''; for (const b of bytes) binary += String.fromCharCode(b); return btoa(binary); };
+const extra = demo ? null : zusatz.start?.({ store, workouts: ownWorkouts, bridge }) ?? null;
+/** Abgleich mit anderen Geräten. In Cycle Smart gibt es keinen (anschluss.ts). */
+export const sync = extra?.sync ?? null;
 /** Kalender von intervals.icu, nur mit echten Daten. Am Mac kennt nur der Swift-Teil die Adresse. */
-export const intervals = demo ? null : new Intervals(store, bridge ? (path, key, file) => bridge.call('intervals', { path, key, ...(file && { data: base64(file) }) }) as ReturnType<IntervalsCall> : webIntervals);
-export const uploads = intervals && new Uploads(store, intervals, (id) => new RideArchive(store).read(id), rideName);
+const direct = demo || extra?.calendar ? null : new Intervals(store, bridge ? (path, key, file) => bridge.call('intervals', { path, key, ...(file && { data: base64(file) }) }) as ReturnType<IntervalsCall> : webIntervals);
+export const intervals: Calendar | null = extra?.calendar ?? direct;
+export const uploads = direct && new Uploads(store, direct, (id) => new RideArchive(store).read(id), rideName);
 /** Für Texte wie „auf diesem iPad“. */
 const browser = typeof navigator === 'undefined' ? 'Browser' : browserDevice(navigator.userAgent, navigator.maxTouchPoints);
 /** iPad und iPhone. Bluetooth kann dort nur ein eigener Browser wie Bluefy, Dateien gehen über das Teilen-Menü. */

@@ -4,8 +4,8 @@ import { newProfile, type Profile } from '../app/profiles.ts';
 import { ImportButton, type ImportData } from './DataSection.tsx';
 import { Fault, fieldError, FIELDS, parse, type Field } from './ProfilePage.tsx';
 
-/** Erstes Anlegen eines Profils. Alles andere steht danach auf der Seite „Profil“. */
-export function NewProfile({ onCreate, onCancel, onImport }: { onCreate: (p: Profile) => void; onCancel?: () => void; onImport?: ImportData }) {
+/** Erstes Anlegen eines Profils. `connect`: stattdessen ein vorhandenes holen. Alles andere steht danach auf der Seite „Profil“. */
+export function NewProfile({ onCreate, onCancel, onImport, connect, note, busy = false }: { onCreate: (p: Profile) => void; onCancel?: () => void; onImport?: ImportData; connect?: { label: string; open: () => void }; note?: string; busy?: boolean }) {
   const [name, setName] = useState(''), [checked, setChecked] = useState(false);
   const [values, setValues] = useState<Record<Field, string>>({ ftp: '', maxHeartRate: '', weight: '', maxWatts: '' });
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -18,6 +18,7 @@ export function NewProfile({ onCreate, onCancel, onImport }: { onCreate: (p: Pro
   return (
     <div className="app"><div className="seite"><main className="seite-profil seite-neu">
       <h1>{t('Wer bist du?')}</h1>
+      {note && <p className="soft">{note}</p>}
       <form className="links" noValidate onSubmit={submit}>
         <div className="feld"><label htmlFor="name">{t('Name')}</label><div className="eingabe"><input id="name" type="text" autoComplete="off" autoFocus value={name} aria-invalid={checked && !name.trim()} onChange={(e) => setName(e.target.value)} /></div>
           {checked && !name.trim() && <Fault>{t('Bitte einen Namen eintragen')}</Fault>}</div>
@@ -30,7 +31,7 @@ export function NewProfile({ onCreate, onCancel, onImport }: { onCreate: (p: Pro
           );
         })}</div>
         <p className="hilfe">{t('Die Wattgrenze schützt dich: Ein höheres Ziel bekommt der Trainer nie. Trainings mit härteren Sprints werden darauf gekürzt.')}</p>
-        <div className="reihe"><button className="knopf haupt" type="submit">{t('Profil anlegen')}</button>{onCancel && <button className="leise" type="button" onClick={onCancel}>{t('Abbrechen')}</button>}{onImport && <ImportButton onImport={onImport} quiet />}</div>
+        <div className="reihe"><button className="knopf haupt" type="submit" disabled={busy}>{t('Profil anlegen')}</button>{onCancel && <button className="leise" type="button" onClick={onCancel}>{t('Abbrechen')}</button>}{connect && <button className="leise" type="button" onClick={connect.open}>{connect.label}</button>}{onImport && <ImportButton onImport={onImport} quiet />}</div>
       </form>
     </main></div></div>
   );

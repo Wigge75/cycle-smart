@@ -9,7 +9,8 @@ func argument(_ name: String) -> String? {
     return CommandLine.arguments[i + 1]
 }
 let testScript = argument("--selbsttest")
-let appName = "Cycle Smart"
+/// Steht in der Info.plist (bauen.sh). Danach heißt auch der Ordner mit den Daten.
+let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Cycle Smart"
 
 /// Sprache der App: gewählt im Profil und in sprache.txt gemerkt, sonst Deutsch auf deutschen Macs und Englisch auf allen anderen.
 enum Language {
@@ -25,17 +26,25 @@ enum Language {
 /// Texte des Swift-Teils in beiden Sprachen. Fehlermeldungen an die Oberfläche bleiben deutsch, die übersetzt sie selbst (en.ts).
 func text(_ german: String, _ english: String) -> String { Language.german ? german : english }
 
+/// Zusätzliche Aufrufe der Oberfläche für Apps, die auf dieser aufbauen. Ihr `makeExtra` ersetzt das in Zusatz.swift (ZUSATZ_MAC in bauen.sh).
+protocol Extra {
+    /// `false`: Diesen Aufruf kennt der Zusatz nicht.
+    func call(_ op: String, _ a: [String: Any], _ window: NSWindow, _ reply: @escaping Reply) -> Bool
+}
+
 final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKURLSchemeHandler, WKNavigationDelegate, WKUIDelegate {
     private let files: Files
     private let backend: Backend
     private let intervals = Intervals(address: testScript == nil ? "https://intervals.icu" : argument("--intervals"))
     private var window: NSWindow!, web: WKWebView!, activity: NSObjectProtocol?
+    private let extra: Extra?
     private var listener: Listener?, testListening = false
     private var scriptStarted = false, reloading = false, loaded = false, scriptRun = 0
     private let site = Bundle.main.resourceURL!.appendingPathComponent("web").standardizedFileURL
 
     init(root: URL) throws {
         files = try Files(root: root)
+        extra = makeExtra(files: files)
         backend = testScript == nil ? Radio() : FakeRadio(journal: root.appendingPathComponent("befehle.txt"))
     }
 
@@ -98,7 +107,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         case "intervals": intervals.call(a, reply)
         case _ where op.hasPrefix("voice"): voice(op, a, reply)
         case _ where op.hasPrefix("file"): files.call(op, a, reply)
-        default: backend.call(op, a, reply)
+        default: if extra?.call(op, a, window, reply) != true { backend.call(op, a, reply) }
         }
     }
     /// Sichern-Fenster für die FIT-Datei. Hängt am Fenster und hält Bluetooth nicht an. Antwort `false` bei Abbruch.

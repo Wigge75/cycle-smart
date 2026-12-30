@@ -51,6 +51,17 @@ export class RideArchive {
     await this.writeSummary(finished);
     return finished;
   }
+  /** Liegt die Fahrt schon hier, auch offen oder unlesbar? */
+  async has(id: string) { return (await this.store.names(FOLDER)).includes(`${id}.jsonl`); }
+  /** Legt eine Fahrt von einem anderen Gerät ab, unverändert. Eine vorhandene wird nie überschrieben, dann ist die Antwort `null`. */
+  async receive(id: string, riderId: string, text: string): Promise<RideSummary | null> {
+    const journal = readJournal(text);
+    // Ohne die letzte Zeile ist sie abgeschnitten: Weitergegeben werden nur beendete Fahrten
+    if (!journal || journal.endedAt === null || journal.head.id !== id || journal.head.rider.id !== riderId) throw new Error('Die Fahrt kam nicht vollständig an');
+    if (await this.has(id)) return null;
+    await this.store.write(journalName(id), text);
+    return this.writeSummary(journal);
+  }
   async discard(id: string) { await this.store.remove(journalName(id)); }
 
   private async writeSummary(journal: Journal) {

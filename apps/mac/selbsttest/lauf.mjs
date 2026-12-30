@@ -11,7 +11,7 @@ import { createServer } from 'node:http';
 import { readFit } from '../../../packages/core/src/fitreader.ts';
 import { fitName, readJournal } from '../../../packages/core/src/index.ts';
 
-const here = dirname(fileURLToPath(import.meta.url)), exe = join(here, '../build/Cycle Smart.app/Contents/MacOS/Cycle Smart');
+const here = dirname(fileURLToPath(import.meta.url)), name = process.env.APP_NAME || 'Cycle Smart', exe = join(here, `../build/${name}.app/Contents/MacOS/${name}`);
 const work = mkdtempSync(join(tmpdir(), 'cycle-smart-selbsttest-')), data = join(work, 'daten'), pictures = join(work, 'bilder');
 mkdirSync(data); mkdirSync(pictures);
 
