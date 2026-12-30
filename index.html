@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://intervals.icu">
+<title>Cycle Smart: iPad-Test</title>
+<style>
+:root{--g:#f8faf9;--t:#17211f;--n:#55645f;--f:#e2e8e5}@media(prefers-color-scheme:dark){:root{--g:#17211f;--t:#eef3f1;--n:#a9b8b3;--f:#2b3834}}
+*{box-sizing:border-box}body{margin:0;background:var(--g);color:var(--t);font:18px/1.5 system-ui,sans-serif}main{max-width:46rem;margin:auto;padding:28px 22px 64px}
+h1{font-size:32px;font-weight:500;margin:0}h2{font-size:21px;margin:34px 0 6px}p{margin:0 0 12px}.n{color:var(--n)}
+button{min-height:50px;padding:8px 22px;margin:0 8px 10px 0;border:0;border-radius:25px;background:var(--f);color:var(--t);font:600 17px system-ui,sans-serif}
+.stand{font-weight:600;overflow-wrap:anywhere}textarea{width:100%;height:20rem;padding:12px;border:2px solid var(--f);border-radius:10px;background:var(--g);color:var(--t);font:14px/1.45 ui-monospace,Menlo,monospace}
+</style></head><body><main>
+<h1>iPad-Test</h1><p class="n">Prüft, ob Cycle Smart ohne eigenen Server in Bluefy laufen kann. Ein Trainer ist nicht nötig. Die Seite schickt nur zwei leere Testanfragen an intervals.icu, ohne echten Schlüssel.</p>
+
+<h2>1. Speicher</h2><p>Wird beim Öffnen von selbst geprüft. Schließe Bluefy später ganz und öffne die Seite noch einmal.</p><p class="stand" id="s-speicher">Läuft …</p>
+
+<h2>2. Datei herunterladen</h2><p>Tippe auf den Knopf und sichere die Datei, wenn Bluefy fragt.</p>
+<button id="laden">Datei herunterladen</button><p class="stand" id="s-laden">Noch nicht getestet</p>
+
+<h2>3. Datei teilen</h2><p>Wähle im Teilen-Menü „In Dateien sichern“.</p>
+<button id="teilen">Datei teilen</button><p class="stand" id="s-teilen">Noch nicht getestet</p>
+
+<h2>4. Gesicherte Datei öffnen</h2><p>Wähle die Datei aus Schritt 2 aus, danach die aus Schritt 3. Die Seite prüft, ob sie unbeschädigt ist.</p>
+<input id="datei" type="file" hidden aria-label="Gesicherte Datei"><button id="oeffnen">Datei auswählen</button><p class="stand" id="s-oeffnen">Noch nicht getestet</p>
+
+<h2>5. intervals.icu</h2><p>Prüft nur, ob Anfragen vom iPad durchkommen.</p>
+<button id="abruf">Verbindung prüfen</button><p class="stand" id="s-abruf">Noch nicht getestet</p>
+
+<h2>Ergebnis</h2><button id="kopieren">Ergebnis kopieren</button><button id="leeren">Von vorn beginnen</button><p class="stand" id="s-kopieren" role="status"></p>
+<textarea id="bericht" readonly aria-label="Ergebnis"></textarea>
+</main><script src="test.js"></script></body></html>
