@@ -15,7 +15,7 @@ Free app for indoor cycling with a smart trainer, for the Mac and as a beta for 
 - **Ride:** follow a workout or ride freely at a power you choose. You can change the intensity while riding.
 - **Remote:** change intensity or target power with a Zwift Click v2 on the handlebar, see [Zwift Click](#zwift-click).
 - **Voice control:** “power up”, “power down”, “pause” and “resume”, can be turned on in the profile. Your Mac recognizes the commands itself. Not yet tested while riding with a fan and music.
-- **Workouts:** 15 examples are included. Load your own as MRC files, whole folders at once if you like.
+- **Workouts:** 15 examples are included. Load your own as MRC files, whole folders at once if you like. You can delete them again, one by one or everything a filter shows.
 - **Safely saved:** every second goes straight to disk. You can continue, save or discard an interrupted ride.
 - **Calendar:** planned rides for the next two weeks from intervals.icu, using your own API key.
 - **Upload:** send rides to intervals.icu with a button or automatically, matched to the planned workout. Uploading is tested with the real intervals.icu, matching to the planned workout so far only with a simulated one.

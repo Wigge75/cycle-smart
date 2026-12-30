@@ -33,6 +33,8 @@ export class WorkoutStore {
   private readonly listeners = new Set<() => void>();
   /** Steigt mit jeder Änderung. */
   version = 0;
+  /** Kommt vor dem Löschen, mit der Uhrzeit für jedes Training. Ein Abgleich merkt sich hier, was er weitergeben muss. */
+  beforeRemove: ((profileId: string, removed: { id: string; changedAt: number }[]) => Promise<void>) | null = null;
   constructor(store: FileStore, now = Date.now) { this.store = store; this.now = now; }
 
   subscribe = (l: () => void) => { this.listeners.add(l); return () => { this.listeners.delete(l); }; };
@@ -77,7 +79,7 @@ export class WorkoutStore {
           if (old && mine && first && !result.added.includes(id) && parseStored(old).name !== name) result.renamed.push({ id, fileName: file.name, text });
           if (old && mine) result.known++; else result.added.push(id);
           if (!old) await this.write({ id, fileName: file.name, text, title: null, tags, changedAt: this.now(), profiles: [profileId] });
-          else if (!mine || tags.length !== old.tags.length) await this.write({ ...old, tags, changedAt: tags.length !== old.tags.length ? this.now() : old.changedAt, profiles: mine ? old.profiles : [...old.profiles, profileId] });
+          else if (!mine || tags.length !== old.tags.length) await this.write({ ...old, tags, changedAt: this.now(), profiles: mine ? old.profiles : [...old.profiles, profileId] });
         } catch (e) { result.failed.push({ name: file.name, why: e instanceof Error ? e.message : String(e) }); }
       }
     } finally { this.changed(); }
@@ -99,6 +101,25 @@ export class WorkoutStore {
     const name = title.trim().slice(0, 200), own = !name || name === parseStored({ ...old, title: null }).name ? null : name;
     await this.write({ ...old, title: own, tags: cleanTags(tags), changedAt: this.now() });
     this.changed();
+  }
+  /** Löscht Trainings für ein Profil. */
+  async remove(ids: string[], profileId: string) {
+    const mine = ids.map((id) => this.all.get(id)).filter((w) => w?.profiles.includes(profileId)) as StoredWorkout[];
+    if (!mine.length) return;
+    await this.beforeRemove?.(profileId, mine.map((w) => ({ id: w.id, changedAt: Math.max(this.now(), w.changedAt + 1) })));
+    await this.drop(mine.map((w) => w.id), profileId);
+  }
+  /** Nimmt Trainings aus der Bibliothek eines Profils, ohne `beforeRemove`. Die Datei verschwindet erst, wenn kein anderes Profil sie hat. */
+  async drop(ids: string[], profileId: string) {
+    try {
+      for (const id of ids) {
+        const w = this.all.get(id);
+        if (!w?.profiles.includes(profileId)) continue;
+        const profiles = w.profiles.filter((p) => p !== profileId);
+        if (profiles.length) await this.write({ ...w, profiles });
+        else { await this.store.remove(`${FOLDER}/${id}.json`); this.all.delete(id); }
+      }
+    } finally { this.changed(); }
   }
   /** Trainings von einem anderen Gerät, die neuere Fassung gilt. Nur eine Kennung heißt: Der Inhalt ist schon hier und gehört jetzt auch zu diesem Profil. */
   async receive(profileId: string, list: (SyncedWorkout | string)[]) {

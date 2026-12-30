@@ -6,6 +6,7 @@ const kind = document.querySelector('select[aria-label=Typ]'); check([...kind.op
 Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(kind, 'Berge'); kind.dispatchEvent(new Event('change', { bubbles: true })); await until(() => document.querySelectorAll('.liste li').length === 1, 'Filter nach Schlagwort');
 await click('Titel und Schlagworte'); await until(() => document.getElementById('titel'), 'Bearbeiten'); type(document.getElementById('titel'), 'Mein Berg'); type(document.getElementById('schlagworte'), 'Berge, Lieblinge'); picture('20-bearbeiten');
 await click('Speichern'); await until(() => document.querySelector('.vorschau').innerText.includes('Mein Berg'), 'neuer Titel'); check(page().includes('Lieblinge'), 'Titel und Schlagworte geändert');
+await click('Training löschen'); await sees('„Mein Berg“ löschen?'); picture('21-loeschen'); await click('Abbrechen'); await until(() => !page().includes('löschen?'), 'Rückfrage weg'); check(page().includes('Mein Berg'), 'Abbrechen löscht nichts');
 go('profil'); await until(() => document.getElementById('ftp'), 'Profil'); type(document.getElementById('ftp'), '205'); await click('Speichern'); await sees('Gespeichert');
 
 // Kalender: Schlüssel eingeben, falscher zuerst. intervals.icu spielt lauf.mjs auf diesem Mac

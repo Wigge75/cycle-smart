@@ -48,3 +48,16 @@ test('Bestätigung mit gekürzter Uhrzeit: übernommen, außer hier wurde inzwis
   await w.confirm([{ id, changedAt: 400 }], sent); assert.equal(w.get(id)!.changedAt, 400);
   now = 900; await w.edit(id, 'Anders', []); await w.confirm([{ id, changedAt: 300 }], sent); assert.equal(w.get(id)!.changedAt, 900);
 });
+
+test('Löschen: Die Datei verschwindet erst mit dem letzten Profil, neu Geladenes ist wieder da', async () => {
+  let now = 100; const store = new MemoryStore(), w = new WorkoutStore(store, () => now), told: unknown[] = [];
+  const [a, b] = (await w.import([mrc('A.mrc', 50), mrc('B.mrc', 60)], 'pa')).added as [string, string]; await w.import([mrc('A.mrc', 50)], 'pb');
+  w.beforeRemove = async (profileId, removed) => { assert.ok(store.files.has(`trainings/${removed[0]!.id}.json`), 'vor dem Löschen'); told.push([profileId, removed]); };
+  now = 90; await w.remove([a, b, 'locker-30'], 'pa');
+  assert.deepEqual(told, [['pa', [{ id: a, changedAt: 101 }, { id: b, changedAt: 101 }]]], 'immer neuer als das Training, auch wenn die Uhr zurückging');
+  assert.deepEqual([w.of('pa').length, w.of('pb').length, [...store.files.keys()]], [0, 1, [`trainings/${a}.json`]]);
+  const later = new WorkoutStore(store); await later.load(['pa', 'pb']); assert.deepEqual([later.of('pa').length, later.of('pb').length], [0, 1], 'übersteht einen Neustart');
+  await w.remove([a], 'pa'); assert.equal(told.length, 1, 'Fremdes lässt sich nicht löschen');
+  now = 200; assert.equal((await w.import([mrc('A.mrc', 50)], 'pa')).added.length, 1); assert.equal(w.get(a)!.changedAt, 200, 'neuer als das Löschen');
+  w.beforeRemove = async () => { throw new Error('voll'); }; await assert.rejects(w.remove([a], 'pa')); assert.equal(w.of('pa').length, 1);
+});
