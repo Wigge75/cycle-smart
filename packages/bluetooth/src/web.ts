@@ -1,5 +1,6 @@
 // Funk im Browser, geprüft mit Bluefy auf dem iPad. Der Browser zeigt seine eigene Geräteliste und verlangt dafür jedes Mal einen Tipp.
 // Er vergisst die Auswahl beim Neuladen, deshalb kennt diese Klasse nur Geräte, die seitdem ausgewählt wurden.
+import { CLICK } from './click.ts';
 import { SERVICE } from './ftms.ts';
 import type { DeviceKind, Gatt, GattConnection, GattId, KnownDevice } from './gatt.ts';
 import { UnusableError } from './link.ts';
@@ -7,9 +8,11 @@ import { UnusableError } from './link.ts';
 // TypeScript kennt Web Bluetooth nicht. Hier steht nur, was die App benutzt.
 interface WebCharacteristic extends EventTarget {
   readonly value?: DataView;
+  readonly properties?: { write?: boolean };
   startNotifications(): Promise<unknown>;
   readValue(): Promise<DataView>;
   writeValueWithResponse?(value: Uint8Array): Promise<void>;
+  writeValueWithoutResponse?(value: Uint8Array): Promise<void>;
   writeValue?(value: Uint8Array): Promise<void>;
 }
 interface WebService { getCharacteristic(id: GattId): Promise<WebCharacteristic> }
@@ -18,11 +21,18 @@ interface WebDevice extends EventTarget {
   readonly name?: string;
   readonly gatt: { connect(): Promise<{ getPrimaryService(id: GattId): Promise<WebService> }>; disconnect(): void };
 }
-export interface WebBluetooth { requestDevice(options: { filters: { services: number[] }[] }): Promise<WebDevice> }
+export interface WebSearch { filters?: { services?: GattId[]; namePrefix?: string }[]; acceptAllDevices?: boolean; optionalServices?: GattId[] }
+export interface WebBluetooth { requestDevice(options: WebSearch): Promise<WebDevice> }
 
-/** Den Klicker gibt es nur in der Mac-App. */
-export type WebDeviceKind = Exclude<DeviceKind, 'remote'>;
-const SEARCH: Record<WebDeviceKind, number> = { trainer: SERVICE.fitnessMachine, heartRate: SERVICE.heartRate };
+const CLICK_LONG = '0000fc82-0000-1000-8000-00805f9b34fb', named = { filters: [{ namePrefix: 'Zwift' }] };
+/** Genau diese Formen nimmt Bluefy an. Mehrere Filter mit `optionalServices` lehnt es sofort ab, dann folgt die nächste Form. */
+const SEARCH: Record<DeviceKind, WebSearch[]> = {
+  trainer: [{ filters: [{ services: [SERVICE.fitnessMachine] }] }],
+  heartRate: [{ filters: [{ services: [SERVICE.heartRate] }] }],
+  remote: [{ ...named, optionalServices: [CLICK_LONG] }, { ...named, optionalServices: [CLICK.service] }, { filters: [{ services: [CLICK.service] }] }],
+};
+/** Ohne Filter, falls das Gerät in der gefilterten Liste fehlt. */
+const SEARCH_ALL: WebSearch[] = [{ acceptAllDevices: true, optionalServices: [CLICK_LONG] }, { acceptAllDevices: true, optionalServices: [CLICK.service] }];
 const LOST = 'gattserverdisconnected', VALUE = 'characteristicvaluechanged';
 /** Endet die Auswahl schneller, hat nicht der Mensch abgebrochen, sondern der Browser abgelehnt. */
 const INSTANT_MS = 1000;
@@ -43,21 +53,23 @@ export class WebGatt implements Gatt {
   /** Lässt sich das Gerät ohne neue Auswahl verbinden? */
   has(id: string) { return this.devices.has(id); }
 
-  /** Zeigt die Geräteliste des Browsers. Direkt beim Tippen aufrufen. `null`: nichts ausgewählt. */
-  async pick(kind: WebDeviceKind): Promise<KnownDevice | null> {
-    const bluetooth = this.bluetooth(), from = Date.now();
+  /** Zeigt die Geräteliste des Browsers. Direkt beim Tippen aufrufen. `null`: nichts ausgewählt. `all`: jedes Gerät in der Nähe. */
+  async pick(kind: DeviceKind, all = false): Promise<KnownDevice | null> {
+    const bluetooth = this.bluetooth();
     if (!bluetooth) throw new Error('Dieser Browser kann kein Bluetooth');
-    try {
-      // Genau diese Form nimmt Bluefy an. Mehrere Filter mit `optionalServices` lehnt es sofort ab
-      const device = await bluetooth.requestDevice({ filters: [{ services: [SEARCH[kind]] }] });
-      this.devices.set(device.id, device);
-      return { id: device.id, name: device.name || 'Ohne Namen' };
-    } catch (e) {
-      const ms = Date.now() - from;
-      this.log(`Geräteliste nach ${ms} ms beendet: ${reason(e)}`);
-      if (ms < INSTANT_MS) throw new Error('Die Geräteliste ging nicht auf. Ist Bluetooth eingeschaltet und für diesen Browser erlaubt?');
-      return null;
+    for (const options of all ? SEARCH_ALL : SEARCH[kind]) {
+      const from = Date.now();
+      try {
+        const device = await bluetooth.requestDevice(options);
+        this.devices.set(device.id, device);
+        return { id: device.id, name: device.name || 'Ohne Namen' };
+      } catch (e) {
+        const ms = Date.now() - from;
+        this.log(`Geräteliste nach ${ms} ms beendet: ${reason(e)}`);
+        if (ms >= INSTANT_MS) return null;
+      }
     }
+    throw new Error('Die Geräteliste ging nicht auf. Ist Bluetooth eingeschaltet und für diesen Browser erlaubt?');
   }
 
   async connect(id: string, onLost: () => void): Promise<GattConnection> {
@@ -98,7 +110,8 @@ export class WebGatt implements Gatt {
       read: async (s, c) => (await find(s, c)).readValue(),
       write: async (s, c, value) => {
         const characteristic = await find(s, c);
-        await (characteristic.writeValueWithResponse ? characteristic.writeValueWithResponse(value) : characteristic.writeValue!(value));
+        if (characteristic.properties?.write === false && characteristic.writeValueWithoutResponse) await characteristic.writeValueWithoutResponse(value);
+        else await (characteristic.writeValueWithResponse ? characteristic.writeValueWithResponse(value) : characteristic.writeValue!(value));
       },
     };
   }

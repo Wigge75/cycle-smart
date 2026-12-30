@@ -1,6 +1,6 @@
 // Die Geräte der App: am Mac die echten über CoreBluetooth, im Browser über Web Bluetooth, im Demo-Modus der Simulator.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { BleHeartRateMonitor, FtmsTrainer, isTrainerName, NativeGatt, Simulator, WebGatt, type Device, type DeviceKind, type FoundDevice, type HeartRateMonitor, type KnownDevice, type Remote, type Trainer, type WebBluetooth, type WebDeviceKind, ZwiftClick } from '@cycling/bluetooth';
+import { BleHeartRateMonitor, FtmsTrainer, isTrainerName, NativeGatt, Simulator, WebGatt, type Device, type DeviceKind, type FoundDevice, type HeartRateMonitor, type KnownDevice, type Remote, type Trainer, type WebBluetooth, ZwiftClick } from '@cycling/bluetooth';
 import { log } from '../speicher/protocol.ts';
 import { readDocument } from '../speicher/store.ts';
 import { Clock } from './clock.ts';
@@ -49,14 +49,17 @@ class RealDevices {
   /** Name des zuletzt benutzten Geräts, damit man es in der Liste des Browsers wiederfindet. */
   lastName(kind: DeviceKind) { return (kind !== 'heartRate' ? this.known[kind] : this.profileId ? this.known.heartRate[this.profileId] : null)?.name ?? null; }
   /** Nur im Browser: zeigt dessen Geräteliste und verbindet. Direkt beim Tippen aufrufen. `false`: nichts ausgewählt. */
-  async pickFromList(kind: WebDeviceKind) {
+  async pickFromList(kind: DeviceKind, all = false) {
+    // Auch das Warten auf einen schlafenden Klicker, egal welches Gerät gesucht wird
+    const waiting = kind !== 'remote' && ['connecting', 'reconnecting'].includes(this.remote.state);
+    if (waiting) void this.remote.disconnect();
     if (this[kind].state !== 'connected') void this[kind].disconnect(); // laufende Versuche stören die Suche
     let device: KnownDevice | null = null;
     try {
-      const picked = await this.web!.pick(kind);
+      const picked = await this.web!.pick(kind, all);
       if (picked && this.isTrainer(kind, picked)) throw new Error('Das ist der Trainer. Bitte wähle deinen Brustgurt');
       device = picked;
-    } finally { if (!device && this[kind].known) this[kind].connect().catch(() => {}); } // beim bisherigen Gerät bleiben
+    } finally { if (waiting) this.remote.connect().catch(() => {}); if (!device && this[kind].known) this[kind].connect().catch(() => {}); } // beim bisherigen Gerät bleiben
     if (device) await this.pick(kind, device);
     return device !== null;
   }
@@ -101,12 +104,12 @@ export function useProblem(device: Device) {
   return useSyncExternalStore((l) => device.onState(l), () => device.problem ?? null);
 }
 /** Auswahl über die Geräteliste des Browsers. `ended`: warum nichts ausgewählt wurde. */
-export function usePicker(kind: WebDeviceKind) {
+export function usePicker(kind: DeviceKind) {
   const [state, setState] = useState<{ open: boolean; ended: 'nothing' | { error: string } | null }>({ open: false, ended: null }), round = useRef(0);
-  const pick = () => {
+  const pick = (all = false) => {
     const mine = ++round.current, end = (ended: typeof state.ended) => { if (mine === round.current) setState({ open: false, ended }); };
     setState({ open: true, ended: null });
-    realDevices!.pickFromList(kind).then((picked) => end(picked ? null : 'nothing'), (e: unknown) => end({ error: errorText(e) }));
+    realDevices!.pickFromList(kind, all).then((picked) => end(picked ? null : 'nothing'), (e: unknown) => end({ error: errorText(e) }));
   };
   const connected = useConnection(devices[kind]) === 'connected';
   useEffect(() => { if (connected) setState((s) => (s.ended ? { ...s, ended: null } : s)); }, [connected]);

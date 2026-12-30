@@ -1,9 +1,9 @@
 import { errorText, label, t, tr } from '../app/i18n.ts';
 import { useEffect, useRef, useState } from 'react';
-import type { ConnectionState, Device, DeviceKind, FoundDevice, WebDeviceKind } from '@cycling/bluetooth';
+import type { ConnectionState, Device, DeviceKind, FoundDevice } from '@cycling/bluetooth';
 import { canRide, devices, realDevices, remoteKeys, useConnection, usePicker, useProblem, useRemoteInfo, useRemoteKeys } from '../app/devices.ts';
 import type { RemoteAction } from '../app/remoteKeys.ts';
-import { switchDemo, thisDevice } from '../app/platform.ts';
+import { onAppleTouch, switchDemo, thisDevice } from '../app/platform.ts';
 import { Hint } from '../bausteine/Hint.tsx';
 import { Page } from '../bausteine/Page.tsx';
 
@@ -16,6 +16,9 @@ const REMOTE_TEXT: typeof TEXT = { ...TEXT, connecting: ['verbindet', t('Wartet 
 const WAKE: Record<DeviceKind, string> = { trainer: t('Tritt kurz in die Pedale, damit der Trainer aufwacht.'), heartRate: t('Leg den Gurt an, er sendet nur auf der Haut. Bei trockener Haut die Kontakte anfeuchten.'), remote: t('Drück eine Taste am rechten Klicker, damit er aufwacht. Das ist der mit A, B, Y, Z und Plus.') };
 /** Der rechte Klicker zuerst, der linke zuletzt, sonst das nächste Gerät. */
 const rank = (d: FoundDevice) => (d.side === 'right' ? 0 : d.side === 'left' ? 2 : 1);
+const HOLD = t('Halte zum Wecken eine Taste etwa 4 Sekunden, bis „Verbunden“ erscheint.'), HOLD_WEB = t('Halte zum Wecken eine Taste, bis „Verbunden“ erscheint. Das kann etwa 7 Sekunden dauern.');
+const REMOTE_INFO = t('Eine kleine Fernbedienung für den Lenker, du brauchst sie nicht zum Fahren. Es geht nur der rechte Klicker, der mit A, B, Y, Z und Plus. Der linke braucht laut anderen Projekten regelmäßig eine Freischaltung durch Zwift.');
+const textFor = (kind: DeviceKind, state: ConnectionState) => (kind === 'remote' ? REMOTE_TEXT : TEXT)[state];
 /** So lange suchen, bis ein Hinweis erscheint. Die Suche läuft weiter. */
 const PATIENCE_MS = 12_000;
 
@@ -37,13 +40,13 @@ function useSearch(kind: DeviceKind) {
   return { found, late, error, start, cancel };
 }
 
-interface RowProps<K = DeviceKind> { device: Device; kind: K; description: string; value: number | string | null; unit: string }
+interface RowProps { device: Device; kind: DeviceKind; description: string; value: number | string | null; unit: string }
 
 /** Im Browser: Der zeigt seine eigene Liste, nach jedem Laden der Seite muss man jedes Gerät einmal antippen. */
-function PickRow({ device, kind, description, value, unit }: RowProps<WebDeviceKind>) {
+function PickRow({ device, kind, description, value, unit }: RowProps) {
   const state = useConnection(device), problem = useProblem(device), { open, ended, pick } = usePicker(kind);
   const { known } = realDevices![kind], last = realDevices!.lastName(kind), idle = state === 'disconnected' || state === 'occupied';
-  const [line, text, action] = open ? ['verbindet', t('Wähle dein Gerät in der Liste'), t('Liste neu öffnen')] : known ? TEXT[state] : ['getrennt', t('Nicht verbunden'), t('Verbinden')];
+  const [line, text, action] = open ? ['verbindet', t('Wähle dein Gerät in der Liste'), t('Liste neu öffnen')] : known ? textFor(kind, state) : ['getrennt', t('Nicht verbunden'), t('Verbinden')];
   const act = () => { if (open || !known) pick(); else (idle ? device.connect() : device.disconnect()).catch(() => {}); };
   const error = ended && ended !== 'nothing' ? ended.error : null;
   return (
@@ -55,9 +58,12 @@ function PickRow({ device, kind, description, value, unit }: RowProps<WebDeviceK
       {error ? <div className="rat"><Hint title={t('Verbinden klappt nicht')}>{error}</Hint></div>
         : ended === 'nothing' && !known ? <div className="rat"><Hint title={t('Kein Gerät ausgewählt')}>{t('Stand es nicht in der Liste?')} {WAKE[kind]} {t('Trenne es auch in anderen Apps, etwa auf dem Handy.')}</Hint></div>
         : !known && <div className="rat"><p className="soft">{WAKE[kind]} {last ? t('Tippe dann auf „Verbinden“ und wähle „{name}“.', { name: last }) : t('Tippe dann auf „Verbinden“ und wähle das Gerät in der Liste.')}</p></div>}
+      {kind === 'remote' && !open && !known && <div className="rat"><p className="soft">{REMOTE_INFO}</p></div>}
+      {kind === 'remote' && !open && ended === 'nothing' && !known && <div className="rat"><button className="leise" type="button" onClick={() => pick(true)}>{t('Alle Geräte zeigen')}</button></div>}
+      {kind === 'remote' && !open && known && !idle && state !== 'connected' && !problem && <div className="rat"><p className="soft">{HOLD_WEB}</p></div>}
       {!open && known && state !== 'connected' && state !== 'occupied' && problem && <div className="rat"><Hint title={`${label(device.name)}: ${tr(problem)}`}>{idle ? t('Wähle das Gerät neu aus oder versuch es noch einmal.') : `${t('Die App versucht es weiter.')} ${WAKE[kind]}`}</Hint></div>}
       {!open && state === 'occupied' && <Occupied />}
-      {known && !open && state !== 'connected' && <div className="rat"><button className="leise" type="button" onClick={pick}>{t('Neu auswählen')}</button></div>}
+      {known && !open && state !== 'connected' && <div className="rat"><button className="leise" type="button" onClick={() => pick()}>{t('Neu auswählen')}</button></div>}
     </section>
   );
 }
@@ -66,7 +72,7 @@ const Occupied = () => <div className="rat"><Hint title={t('Eine andere App ist 
 function DeviceRow({ device, kind, description, value, unit }: RowProps) {
   const state = useConnection(device), problem = useProblem(device), search = useSearch(kind);
   const known = realDevices ? realDevices[kind].known : true, searching = search.found !== null;
-  const [line, text, action] = searching ? ['verbindet', t('Sucht …'), t('Suche beenden')] : known ? (kind === 'remote' ? REMOTE_TEXT : TEXT)[state] : ['getrennt', t('Noch nicht ausgewählt'), t('Suchen')];
+  const [line, text, action] = searching ? ['verbindet', t('Sucht …'), t('Suche beenden')] : known ? textFor(kind, state) : ['getrennt', t('Noch nicht ausgewählt'), t('Suchen')];
   const act = () => {
     if (searching) search.cancel();
     else if (!known) search.start();
@@ -89,8 +95,8 @@ function DeviceRow({ device, kind, description, value, unit }: RowProps) {
         </div>
       )}
       {!searching && search.error && <div className="rat"><Hint title={t('Suchen klappt nicht')}>{search.error}</Hint></div>}
-      {kind === 'remote' && !searching && !known && <div className="rat"><p className="soft">{t('Eine kleine Fernbedienung für den Lenker, du brauchst sie nicht zum Fahren. Es geht nur der rechte Klicker, der mit A, B, Y, Z und Plus. Der linke braucht laut anderen Projekten regelmäßig eine Freischaltung durch Zwift.')}</p></div>}
-      {kind === 'remote' && !searching && known && (state === 'connecting' || state === 'reconnecting') && !problem && <div className="rat"><p className="soft">{t('Halte zum Wecken eine Taste etwa 4 Sekunden, bis „Verbunden“ erscheint.')}</p></div>}
+      {kind === 'remote' && !searching && !known && <div className="rat"><p className="soft">{REMOTE_INFO}</p></div>}
+      {kind === 'remote' && !searching && known && (state === 'connecting' || state === 'reconnecting') && !problem && <div className="rat"><p className="soft">{HOLD}</p></div>}
       {!searching && known && waiting && problem && <div className="rat"><Hint title={`${label(device.name)}: ${tr(problem)}`}>{state === 'disconnected' ? t('Wähle das Gerät neu aus oder versuch es noch einmal.') : `${t('Die App versucht es weiter.')} ${WAKE[kind]}`}</Hint></div>}
       {!searching && state === 'occupied' && <Occupied />}
       {realDevices && known && !searching && state !== 'connected' && <div className="rat"><button className="leise" type="button" onClick={search.start}>{t('Anderes Gerät suchen')}</button></div>}
@@ -111,7 +117,7 @@ function RemoteKeySection() {
         {ACTIONS.map(([action, name]) => <button key={action} className="knopf" type="button" aria-pressed={asked === action} onClick={() => ask(asked === action ? null : action)}>{name}: {asked === action ? t('Taste drücken …') : tr(keys[action])}</button>)}
         <p className="soft" role="status">{failed ? t('Die Einstellung gilt, ließ sich aber nicht speichern.') : !asked ? t('Zum Ändern anklicken.') : state === 'connected' ? t('Drück jetzt am Klicker die gewünschte Taste.') : state === 'disconnected' ? t('Verbinde zuerst den Klicker.') : t('Der Klicker schläft. Halte die gewünschte Taste, bis sie hier erscheint.')}</p>
         <label className="schalter"><b>{t('Während der Fahrt wachhalten (experimentell)')}</b><input type="checkbox" role="switch" aria-describedby="wachhilfe" checked={keys.awake} onChange={(e) => { setFailed(false); remoteKeys.save({ ...keys, awake: e.target.checked }).catch(() => setFailed(true)); }} /></label>
-        <div className="soft" id="wachhilfe"><p>{t('Ohne Druck schläft der Klicker nach etwa einer Minute ein. Deine Fahrt läuft normal weiter. Zum Wecken hältst du eine Taste etwa 4 Sekunden.')}</p>
+        <div className="soft" id="wachhilfe"><p>{t('Ohne Druck schläft der Klicker nach etwa einer Minute ein. Deine Fahrt läuft normal weiter. Zum Wecken hältst du eine Taste, bis er wieder verbunden ist.')}</p>
           <p>{t('Mit Wachhalten startet die App ihn nach 45 Sekunden ohne Druck neu, er ist dann ein paar Sekunden weg. Der Befehl dafür ist nicht offiziell dokumentiert und kostet Batterie.')}</p></div>
       </div>
     </section>
@@ -133,14 +139,14 @@ export function Devices() {
       {canRide() ? <div>
         <Row device={devices.trainer} kind="trainer" description={t('Leistung und Trittfrequenz')} value={power} unit="W" />
         <Row device={devices.heartRate} kind="heartRate" description={t('Puls')} value={bpm} unit="bpm" />
-        {!chooser && <DeviceRow device={devices.remote} kind="remote" description={battery === null ? t('Zwift Click v2, nur der rechte') : t('Zwift Click v2, nur der rechte, Batterie {n} %', { n: battery })} value={pressed} unit="" />}
-      </div> : <Hint title={t('Dieser Browser kann kein Bluetooth')}>{t('Nimm Chrome oder Edge.')}</Hint>}
+        <Row device={devices.remote} kind="remote" description={battery === null ? t('Zwift Click v2, nur der rechte') : t('Zwift Click v2, nur der rechte, Batterie {n} %', { n: battery })} value={pressed} unit="" />
+      </div> : <Hint title={t('Dieser Browser kann kein Bluetooth')}>{onAppleTouch ? t('Öffne diese Seite auf dem {device} in der App Bluefy.', { device: thisDevice }) : t('Nimm Chrome oder Edge.')}</Hint>}
       {chooser && canRide() && (
         <section className="belegung"><div><h2>{t('Während der Fahrt')}</h2></div>
           <div><p><b>{t('Lass die Seite sichtbar.')}</b> {t('In einem anderen Tab oder bei gesperrtem {device} kommen keine Werte an. Die Fahrt hält dann an und geht weiter, sobald du zurück bist und trittst.', { device: thisDevice })}</p>
-            <p className="soft">{t('Beide Geräte tippst du nach jedem Öffnen der Seite einmal an. Reißt die Verbindung unterwegs ab, verbinden sie sich von selbst neu.')}</p></div></section>
+            <p className="soft">{t('Jedes Gerät tippst du nach jedem Öffnen der Seite einmal an. Reißt die Verbindung unterwegs ab, verbinden sie sich von selbst neu.')}</p></div></section>
       )}
-      {!chooser && <RemoteKeySection />}
+      {canRide() && <RemoteKeySection />}
       <section className="belegung nur-mac">
         <div><h2>{t('Tasten am Mac')}</h2><p className="soft">{t('Während der Fahrt geht alles auch mit der Maus.')}</p></div>
         <table className="tabelle"><thead><tr><th scope="col">{t('Taste')}</th><th scope="col">{t('Im Training')}</th><th scope="col">{t('Beim freien Fahren')}</th></tr></thead>

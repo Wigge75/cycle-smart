@@ -52,6 +52,14 @@ timed('Suche: genau die Form, die Bluefy annimmt', async () => {
   assert.deepEqual(asked, [{ filters: [{ services: [0x1826] }] }, { filters: [{ services: [0x180d] }] }]);
   assert.ok(gatt.has('K') && !gatt.has('anderes'));
 });
+timed('Klicker: Lehnt Bluefy eine Form sofort ab, folgt die nächste, Abbrechen beendet die Suche', async () => {
+  const { gatt, asked, bluetooth } = setup(), open = bluetooth.requestDevice;
+  bluetooth.requestDevice = async (o) => { if (asked.length === 0) { asked.push(o); throw failure('TypeError'); } return open(o); };
+  assert.equal((await gatt.pick('remote'))?.id, 'K'); assert.equal(asked.length, 2);
+  let lists = 0; bluetooth.requestDevice = async () => { lists++; mock.timers.tick(3000); throw failure('NotFoundError'); };
+  assert.equal(await gatt.pick('remote'), null); assert.equal(lists, 1);
+  bluetooth.requestDevice = open; await gatt.pick('remote', true); assert.ok((asked.at(-1) as { acceptAllDevices?: boolean }).acceptAllDevices);
+});
 timed('Suche: Abbrechen ist kein Fehler, sofortiges Ablehnen schon, auch ohne Fehlertext', async () => {
   const { gatt, bluetooth, log } = setup();
   bluetooth.requestDevice = async () => { mock.timers.tick(3000); throw undefined; };
