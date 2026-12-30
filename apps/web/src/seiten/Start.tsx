@@ -5,7 +5,7 @@ import type { Planned } from '../speicher/calendar.ts';
 import { load, usePlan } from '../app/library.ts';
 import { navigate, useApp, useMedia, useNarrow } from '../app/context.ts';
 import { devices, useConnection } from '../app/devices.ts';
-import { demo, inBrowserApp, intervals, thisDevice } from '../app/platform.ts';
+import { demo, inBrowserApp, intervals, onlyInBrowser, thisDevice } from '../app/platform.ts';
 import { dateText, dayText, minutes, timeText, weekday } from '../app/format.ts';
 import { label, t } from '../app/i18n.ts';
 import { Linked } from '../bausteine/Linked.tsx';
@@ -88,7 +88,7 @@ export function Start() {
             ))}</ul>
             {unreadable.length > 0 && <p className="hilfe ohne">{t('Ohne Wattvorgaben, deshalb hier nicht fahrbar: {list}', { list: unreadable.map((p) => `${p.name} (${p.today ? t('heute') : dayText(p.date)})`).join(', ') })}</p>}
           </section>
-          {!demo && <section><h2>{t('Letzte Fahrten')}</h2>{rides.length ? <LastRides rides={rides.slice(0, VISIBLE)} /> : <p className="soft" style={{ marginTop: 10 }}>{inBrowserApp ? t('Auf diesem {device} noch keine.', { device: thisDevice }) : t('Noch keine. Jede beendete Fahrt landet hier.')}</p>}</section>}
+          {!demo && <section><h2>{t('Letzte Fahrten')}</h2>{rides.length ? <><LastRides rides={rides.slice(0, VISIBLE)} />{onlyInBrowser && <p className="hilfe"><Linked href="#/profil" text={t('Nur auf diesem {device} gespeichert. Sichere sie ab und zu im [Profil].', { device: thisDevice })} /></p>}</> : <p className="soft" style={{ marginTop: 10 }}>{inBrowserApp ? t('Auf diesem {device} noch keine.', { device: thisDevice }) : t('Noch keine. Jede beendete Fahrt landet hier.')}</p>}</section>}
           <section className="frei">
             <h2>{t('Frei fahren')}</h2>
             <div className="steller">

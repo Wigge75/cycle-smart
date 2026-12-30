@@ -1,7 +1,7 @@
 import { t } from '../app/i18n.ts';
 import { useState, type FormEvent } from 'react';
 import { newProfile, type Profile } from '../app/profiles.ts';
-import { ImportButton, type ImportData } from './DataSection.tsx';
+import { ImportButton, KEEP_HINT, type ImportData } from './DataSection.tsx';
 import { Fault, fieldError, FIELDS, parse, type Field } from './ProfilePage.tsx';
 
 /** Erstes Anlegen eines Profils. `connect`: stattdessen ein vorhandenes holen. Alles andere steht danach auf der Seite „Profil“. */
@@ -31,6 +31,7 @@ export function NewProfile({ onCreate, onCancel, onImport, connect, note, busy =
           );
         })}</div>
         <p className="hilfe">{t('Die Wattgrenze schützt dich: Ein höheres Ziel bekommt der Trainer nie. Trainings mit härteren Sprints werden darauf gekürzt.')}</p>
+        {KEEP_HINT && <p className="hilfe">{KEEP_HINT}</p>}
         <div className="reihe"><button className="knopf haupt" type="submit" disabled={busy}>{t('Profil anlegen')}</button>{onCancel && <button className="leise" type="button" onClick={onCancel}>{t('Abbrechen')}</button>}{connect && <button className="leise" type="button" onClick={connect.open}>{connect.label}</button>}{onImport && <ImportButton onImport={onImport} quiet />}</div>
       </form>
     </main></div></div>

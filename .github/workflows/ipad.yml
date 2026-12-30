@@ -1,0 +1,49 @@
+# Bringt die iPad-Version auf GitHub Pages: https://wigge75.github.io/cycle-smart/app/
+# Läuft von selbst, sobald ein Release veröffentlicht wird. Von Hand gestartet, nimmt es das neueste Release, nie einen Zwischenstand.
+name: iPad-Version veröffentlichen
+
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+
+jobs:
+  pages:
+    name: Bauen und veröffentlichen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}app/
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - id: release
+        name: Release bestimmen
+        run: echo "tag=${TAG:-$(gh release view --json tagName --jq .tagName)}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ipad-seite
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/seite
+      - id: pages
+        uses: actions/deploy-pages@v5

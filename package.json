@@ -1,6 +1,6 @@
 {
   "name": "cycle-smart",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
     "mac-app-installieren": "apps/mac/installieren.sh",
     "mac-app-dmg": "apps/mac/dmg.sh",
     "mac-app-selbsttest": "npm run mac-app && node apps/mac/selbsttest/lauf.mjs",
+    "ipad-seite": "npm run build -w @cycling/web -- --outDir ../../build/seite/app --emptyOutDir && cp apps/web/seite/index.html build/seite/",
     "typecheck": "tsc -p tsconfig.json",
     "build": "npm run build -w @cycling/web"
   },
