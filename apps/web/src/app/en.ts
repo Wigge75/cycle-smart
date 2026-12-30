@@ -82,6 +82,7 @@ export const EN = {
   'FIT-Datei weitergegeben': 'FIT file handed over', 'Download gestartet': 'Download started', 'Wähl die gesicherte FIT-Datei aus.': 'Choose the FIT file you saved.', 'Datei sichern': 'Save file', 'Die Datei ist fertig. Tippe noch einmal, um sie zu sichern.': 'The file is ready. Tap again to save it.',
   'Klicker verbinden': 'Connect clicker', 'Alle Geräte zeigen': 'Show all devices', 'Halte zum Wecken eine Taste, bis „Verbunden“ erscheint. Das kann etwa 7 Sekunden dauern.': 'To wake it up, hold a button until “Connected” appears. This can take about 7 seconds.',
   // Klicker
+  'Der Klicker lässt sich nicht einrichten': 'The clicker cannot be set up', 'Versuch es noch einmal. Klappt es wieder nicht, hilft das Protokoll beim Suchen.': 'Please try again. If it still fails, the log helps to find the cause.',
   'Der Klicker trennt sich immer wieder sofort': 'The clicker keeps disconnecting right away', 'Ist es der linke? Er funktioniert hier nicht. Nimm den rechten mit A, B, Y, Z und Plus und trenne ihn in anderen Apps.': 'Is it the left one? It does not work here. Use the right one with A, B, Y, Z and plus, and disconnect it in other apps.',
   'Klicker': 'Clicker', 'Klicker schläft': 'Clicker asleep', 'Wartet auf den Klicker …': 'Waiting for the clicker …', 'Zwift Click v2, nur der rechte': 'Zwift Click v2, right one only', 'Zwift Click v2, nur der rechte, Batterie {n} %': 'Zwift Click v2, right one only, battery {n} %', ', der rechte': ', the right one',
   'Drück eine Taste am rechten Klicker, damit er aufwacht. Das ist der mit A, B, Y, Z und Plus.': 'Press a button on the right clicker to wake it up. It is the one with A, B, Y, Z and plus.', 'Das ist wohl der linke Klicker, er funktioniert hier nicht. Nimm den mit A, B, Y und Z.': 'This is probably the left clicker, which does not work here. Use the one with A, B, Y and Z.',
@@ -113,6 +114,7 @@ export const EN = {
 
 /** Meldungen, Protokollzeilen und Namen aus Paketen, Speicher und Swift-Teil. Ob alle da sind, prüft i18n.test.ts. */
 export const EN_MESSAGES = {
+  'Werte lassen sich nicht abonnieren ({why}, {can})': 'cannot subscribe to values ({why}, {can})', 'Senden klappt nicht ({why}, {can})': 'sending fails ({why}, {can})', 'lässt sich nicht einrichten': 'cannot be set up',
   'trennt sich immer wieder sofort': 'keeps disconnecting right away', '{device}: {why}, keine weiteren Versuche': '{device}: {why}, no further attempts',
   'Tippe noch einmal, um die Datei zu sichern': 'Tap again to save the file',
   // Beispieltrainings

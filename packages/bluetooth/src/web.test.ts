@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 import { CLICK } from './click.ts';
 import { BleHeartRateMonitor, FtmsTrainer, ZwiftClick } from './devices.ts';
-import { SILENCE_MS, UNSTEADY } from './link.ts';
+import { NOT_READY, SILENCE_MS, UNSTEADY } from './link.ts';
 import type { TrainerData } from './types.ts';
 import { WebGatt, type WebBluetooth } from './web.ts';
 
@@ -122,4 +122,17 @@ timed('Klicker, der schon beim Einrichten auflegt: auch dann ist nach drei Versu
   assert.equal(device.connects, 3); assert.equal(remote.problem, UNSTEADY);
   device.reachable = false; device.connects = 0; remote.connect().catch(() => {}); await pass(20_000);
   assert.equal(remote.state, 'connecting'); assert.ok(device.connects > 5);
+});
+timed('Klicker in Bluefy: Fehlt die Angabe zum Schreiben, folgt nach dem Fehler der Weg ohne Bestätigung', async () => {
+  const { gatt, device, log } = setup(clicker(() => 60_000)), remote = new ZwiftClick(gatt, (t) => log.push(t));
+  const command = (device.services.get(CLICK.service)! as unknown as Map<string, FakeCharacteristic>).get(CLICK.command)! as FakeCharacteristic & { properties?: object; writeValueWithoutResponse?: (v: Uint8Array) => Promise<void> }, sent: string[] = [];
+  command.writeValueWithResponse = async () => { sent.push('mit'); throw 2; };
+  await remote.choose(await gatt.pick('remote')); remote.connect().catch(() => {}); await pass(20_000);
+  assert.equal(device.connects, 3); assert.equal(remote.problem, NOT_READY); assert.ok(log.some((l) => l.includes('Senden klappt nicht (2, ?)')), log.join());
+  sent.length = 0; command.writeValueWithoutResponse = async () => { sent.push('ohne'); };
+  await remote.connect(); assert.equal(remote.state, 'connected'); assert.deepEqual(sent, ['mit', 'ohne']);
+  for (const [properties, way] of [[{ write: true, writeWithoutResponse: true }, 'mit'], [{ writeWithoutResponse: true }, 'ohne'], [{ write: false }, 'ohne']] as const) {
+    await remote.disconnect(); sent.length = 0; command.properties = properties; command.writeValueWithResponse = async () => { sent.push('mit'); };
+    await remote.connect(); assert.deepEqual(sent, [way]);
+  }
 });

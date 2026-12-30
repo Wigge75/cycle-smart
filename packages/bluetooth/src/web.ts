@@ -8,7 +8,7 @@ import { UnusableError } from './link.ts';
 // TypeScript kennt Web Bluetooth nicht. Hier steht nur, was die App benutzt.
 interface WebCharacteristic extends EventTarget {
   readonly value?: DataView;
-  readonly properties?: { write?: boolean };
+  readonly properties?: { write?: boolean; writeWithoutResponse?: boolean; notify?: boolean; indicate?: boolean };
   startNotifications(): Promise<unknown>;
   readValue(): Promise<DataView>;
   writeValueWithResponse?(value: Uint8Array): Promise<void>;
@@ -37,8 +37,21 @@ const LOST = 'gattserverdisconnected', VALUE = 'characteristicvaluechanged';
 /** Endet die Auswahl schneller, hat nicht der Mensch abgebrochen, sondern der Browser abgelehnt. */
 const INSTANT_MS = 1000;
 
-/** Bluefy meldet manche Fehler ohne Text. */
-const reason = (e: unknown) => { const { name, message } = (e ?? {}) as { name?: string; message?: string }; return message || name || (typeof e === 'string' && e) || 'ohne Angabe'; };
+/** Bluefy meldet manche Fehler ohne Text oder nur als Zahl. */
+const reason = (e: unknown) => { if (typeof e === 'number') return String(e); const { name, message } = (e ?? {}) as { name?: string; message?: string }; return message || name || (typeof e === 'string' && e) || 'ohne Angabe'; };
+
+/** Für das Protokoll: was das Merkmal laut Browser kann. */
+const abilities = ({ properties: p }: WebCharacteristic) => (['write', 'writeWithoutResponse', 'notify', 'indicate'] as const).filter((k) => p?.[k]).join('+') || '?';
+/**
+ * Mit Bestätigung, außer das Merkmal kennt nur den Weg ohne. Sagt der Browser es nicht klar (in Bluefy kann die Angabe fehlen),
+ * folgt nach einem Fehler der andere Weg.
+ */
+async function send(c: WebCharacteristic, value: Uint8Array) {
+  const confirmed = () => (c.writeValueWithResponse ? c.writeValueWithResponse(value) : c.writeValue!(value));
+  if (c.properties?.write || !c.writeValueWithoutResponse) return confirmed();
+  if (c.properties?.writeWithoutResponse || c.properties?.write === false) return c.writeValueWithoutResponse(value);
+  try { await confirmed(); } catch { await c.writeValueWithoutResponse(value); }
+}
 
 interface Live { device: WebDevice; end: () => void; cleanUp: (() => void)[] }
 
@@ -105,13 +118,12 @@ export class WebGatt implements Gatt {
         const characteristic = await find(s, c);
         if (this.live.get(id) !== live) throw new Error('Verbindung getrennt');
         listen(characteristic, VALUE, (e) => { const { value } = e.target as WebCharacteristic; if (value) listener(value); });
-        await characteristic.startNotifications();
+        await characteristic.startNotifications().catch((e: unknown) => { throw new Error(`Werte lassen sich nicht abonnieren (${reason(e)}, ${abilities(characteristic)})`); });
       },
       read: async (s, c) => (await find(s, c)).readValue(),
       write: async (s, c, value) => {
         const characteristic = await find(s, c);
-        if (characteristic.properties?.write === false && characteristic.writeValueWithoutResponse) await characteristic.writeValueWithoutResponse(value);
-        else await (characteristic.writeValueWithResponse ? characteristic.writeValueWithResponse(value) : characteristic.writeValue!(value));
+        await send(characteristic, value).catch((e: unknown) => { throw new Error(`Senden klappt nicht (${reason(e)}, ${abilities(characteristic)})`); });
       },
     };
   }

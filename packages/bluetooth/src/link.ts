@@ -19,6 +19,9 @@ const OCCUPIED_TRIES = 3;
 /** Bricht ein geduldiges Gerät so oft hintereinander so bald nach dem Verbinden ab, hört die App auf. Sonst liefe das endlos, etwa mit dem linken Klicker. */
 const SHORT_MS = 5_000, SHORT_TRIES = 3;
 export const UNSTEADY = 'trennt sich immer wieder sofort';
+/** Die Verbindung steht, aber das Einrichten scheitert so oft hintereinander. */
+export const NOT_READY = 'lässt sich nicht einrichten';
+const TORN = 'Verbindung beim Aufbau abgerissen';
 
 /** Eine andere App hält das Gerät. */
 export class OccupiedError extends Error {}
@@ -112,13 +115,13 @@ export class Link {
   }
 
   /** Zählt eine kurze Verbindung. `true`: Es waren zu viele, die App versucht es nicht weiter. */
-  private unsteady() {
+  private unsteady(why = UNSTEADY) {
     if (!this.o.patient || this.quiet || (this.state === 'connected' && Date.now() - this.connectedAt >= SHORT_MS) || ++this.short < SHORT_TRIES) return false;
     this.stop();
-    this.problem = UNSTEADY;
-    this.o.log(`${this.o.label}: ${UNSTEADY}, keine weiteren Versuche`);
+    this.problem = why;
+    this.o.log(`${this.o.label}: ${why}, keine weiteren Versuche`);
     this.set('disconnected');
-    this.settle(new Error(UNSTEADY));
+    this.settle(new Error(why));
     return true;
   }
 
@@ -151,7 +154,7 @@ export class Link {
           this.set(occupied ? 'occupied' : 'disconnected');
           return this.settle(e as Error);
         }
-        if (this.opened && this.unsteady()) return;
+        if (this.opened && this.unsteady(text === TORN ? UNSTEADY : NOT_READY)) return;
         this.changes.emit(this.state); // damit die Oberfläche den Grund zeigt
         await this.sleep(pause);
         if (!current()) return;
@@ -169,7 +172,7 @@ export class Link {
       const onLost = () => {
         if (generation !== this.generation) return;
         if (this.state === 'connected') { if (open) this.lost('Verbindung verloren'); }
-        else fail(new Error('Verbindung beim Aufbau abgerissen'));
+        else fail(new Error(TORN));
         open = false;
       };
       void this.o.gatt.connect(id, onLost).then(async (c) => { if (generation !== this.generation || !open) return; this.opened = true; if (this.o.patient) limit(); await this.o.setup(c); ready(); }).catch(fail);
