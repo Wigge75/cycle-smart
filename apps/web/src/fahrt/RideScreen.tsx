@@ -26,13 +26,15 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
   useEffect(() => onRemoteStep((direction) => c.adjust(direction)), [c]);
   const { state: voice, said } = useVoice(c, !!profile.voice);
   // Im Browser muss man die Geräte nach dem Neuladen einmal antippen, auch mitten in einer offenen Fahrt
-  const chooser = realDevices?.chooser ?? false, kickrList = usePicker('trainer'), beltList = usePicker('heartRate');
+  const chooser = realDevices?.chooser ?? false, kickrList = usePicker('trainer'), beltList = usePicker('heartRate'), remoteList = usePicker('remote');
 
   const { ride, question } = c, free = ride.free, done = ride.done, lost = !c.connected && !question && !done;
   const ready = ride.has('ready') && !lost, paused = !ride.running && !lost, riding = ride.running;
   const watts = ride.power, target = riding ? ride.target : ride.fullTarget, zone = powerZone((watts ?? 0) / ride.ftp), diff = (watts ?? 0) - target;
   const totals = ride.totals, speed = ride.speed, bpm = ride.heartRate, pz = bpm === null ? null : pulseZone(bpm, pulseStarts(profile));
   const mustPick = chooser && !realDevices!.trainer.known, pickBelt = chooser && !done && !realDevices!.heartRate.known;
+  // Nur wer schon einen Klicker benutzt hat, bekommt ihn angeboten
+  const pickRemote = chooser && !done && !realDevices!.remote.known && realDevices!.lastName('remote') !== null;
   const time = clockText(ride.elapsed), current = ride.current;
   const problem = saveError ?? c.recorder?.problem ?? null, saved = clockText(c.recorder?.savedSeconds ?? 0);
 
@@ -72,8 +74,9 @@ export function RideScreen({ controller: c, saveError, onSave, onDiscard }: { co
           <div className="titel"><h1>{name}</h1><div className="geraete">
             {c.connected ? <span><i />{t('Trainer')}</span> : <span className="weg"><i />{t('Trainer getrennt')}</span>}
             {belt === 'connected' ? <span><i />{t('Brustgurt')}</span>
-              : pickBelt ? <button type="button" onClick={beltList.pick}>{t('Brustgurt verbinden')}</button> : <span>{t('Ohne Brustgurt')}</span>}
-            {!lost && remote !== 'disconnected' && (remote === 'connected' || restarting ? <span><i />{t('Klicker')}</span> : <span>{t('Klicker schläft')}</span>)}
+              : pickBelt ? <button type="button" onClick={() => beltList.pick()}>{t('Brustgurt verbinden')}</button> : <span>{t('Ohne Brustgurt')}</span>}
+            {lost ? null : remote === 'connected' || restarting ? <span><i />{t('Klicker')}</span>
+              : pickRemote ? <button type="button" onClick={() => remoteList.pick()}>{t('Klicker verbinden')}</button> : remote !== 'disconnected' && <span>{t('Klicker schläft')}</span>}
             {voice === 'on' ? <span><Icon name="mikrofon" size={20} />{t('Hört zu')}</span> : voice !== 'off' && <span className="weg" title={voice.problem}>{t('Sprachsteuerung aus')}</span>}
           </div></div>
           <button className="rund" type="button" aria-label={dark ? t('Helle Ansicht') : t('Dunkle Ansicht')} onClick={() => updateProfile({ theme: dark ? 'hell' : 'dunkel' })}>

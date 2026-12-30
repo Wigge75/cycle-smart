@@ -1,10 +1,12 @@
 import { errorText, t } from '../app/i18n.ts';
 import { useRef, useState } from 'react';
 import { useApp } from '../app/context.ts';
-import { saveFile, store } from '../app/platform.ts';
-import { exportAll, exportName, type ImportResult } from '../speicher/transfer.ts';
+import { onAppleTouch, saveFile, store } from '../app/platform.ts';
+import { NeedsTap } from '../app/share.ts';
+import { exportAll, exportName, type ExportResult, type ImportResult } from '../speicher/transfer.ts';
 import { Fault } from './ProfilePage.tsx';
 
+export const SHARE_HINT = t('Wähl im Menü „In Dateien sichern“, dann bleibt die Datei auf diesem Gerät.');
 export type ImportData = (file: File) => Promise<ImportResult>;
 const rides = (n: number) => t(n === 1 ? '1 Fahrt' : '{n} Fahrten', { n }), workouts = (n: number) => t(n === 1 ? '1 Training' : '{n} Trainings', { n });
 function importText({ profiles, rides: r, workouts: w, known, failed }: ImportResult) {
@@ -30,17 +32,23 @@ export function ImportButton({ onImport, quiet }: { onImport: ImportData; quiet?
 /** Sicherung und Umzug auf einen anderen Rechner, alles in einer Datei. */
 export function DataSection() {
   const { importData } = useApp(), [busy, setBusy] = useState(false), [note, setNote] = useState<{ text: string; failed?: boolean } | null>(null);
+  /** Fertig gepackt, wartet auf einen zweiten Tipp. */
+  const [ready, setReady] = useState<ExportResult | null>(null);
   const run = async () => {
     setBusy(true); setNote(null);
+    let all = ready;
     try {
-      const all = await exportAll(store);
-      if (await saveFile(exportName(), all.bytes)) setNote({ text: `${t('Exportiert: {rides} und {workouts}.', { rides: rides(all.rides), workouts: workouts(all.workouts) })}${all.skipped ? ` ${t('{rides} nicht lesbar oder noch offen und deshalb nicht enthalten.', { rides: rides(all.skipped) })}` : ''}` });
-    } catch (e) { setNote({ text: t('Der Export hat nicht geklappt: {why}', { why: errorText(e) }), failed: true }); } finally { setBusy(false); }
+      all ??= await exportAll(store);
+      const way = await saveFile(exportName(), all.bytes);
+      setReady(null);
+      if (way) setNote({ text: `${t('Exportiert: {rides} und {workouts}.', { rides: rides(all.rides), workouts: workouts(all.workouts) })}${all.skipped ? ` ${t('{rides} nicht lesbar oder noch offen und deshalb nicht enthalten.', { rides: rides(all.skipped) })}` : ''}` });
+    } catch (e) { if (e instanceof NeedsTap) { setReady(all); setNote({ text: t('Die Datei ist fertig. Tippe noch einmal, um sie zu sichern.') }); } else setNote({ text: t('Der Export hat nicht geklappt: {why}', { why: errorText(e) }), failed: true }); } finally { setBusy(false); }
   };
   return (
     <section className="abschnitt" aria-labelledby="datentitel"><h2 id="datentitel">{t('Daten')}</h2>
       <p className="soft">{t('Der Export enthält alle Profile, eigenen Trainings und Fahrten in einer Datei, als Sicherung oder für einen anderen Rechner. Der Schlüssel für intervals.icu ist nicht dabei. Der Import ergänzt nur, was fehlt.')}</p>
-      <div className="reihe"><button className="knopf" type="button" disabled={busy} onClick={() => void run()}>{busy ? t('Packt …') : t('Daten exportieren')}</button><ImportButton onImport={importData} quiet /></div>
+      {onAppleTouch && <p className="soft">{SHARE_HINT}</p>}
+      <div className="reihe"><button className="knopf" type="button" disabled={busy} onClick={() => void run()}>{busy ? t('Packt …') : ready ? t('Datei sichern') : t('Daten exportieren')}</button><ImportButton onImport={importData} quiet /></div>
       <div role="status">{note && (note.failed ? <Fault>{note.text}</Fault> : <p>{note.text}</p>)}</div>
     </section>
   );

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
-import { BleHeartRateMonitor, FtmsTrainer } from './devices.ts';
-import { SILENCE_MS } from './link.ts';
+import { CLICK } from './click.ts';
+import { BleHeartRateMonitor, FtmsTrainer, ZwiftClick } from './devices.ts';
+import { NOT_READY, SILENCE_MS, UNSTEADY } from './link.ts';
 import type { TrainerData } from './types.ts';
 import { WebGatt, type WebBluetooth } from './web.ts';
 
@@ -52,6 +53,14 @@ timed('Suche: genau die Form, die Bluefy annimmt', async () => {
   assert.deepEqual(asked, [{ filters: [{ services: [0x1826] }] }, { filters: [{ services: [0x180d] }] }]);
   assert.ok(gatt.has('K') && !gatt.has('anderes'));
 });
+timed('Klicker: Lehnt Bluefy eine Form sofort ab, folgt die nächste, Abbrechen beendet die Suche', async () => {
+  const { gatt, asked, bluetooth } = setup(), open = bluetooth.requestDevice;
+  bluetooth.requestDevice = async (o) => { if (asked.length === 0) { asked.push(o); throw failure('TypeError'); } return open(o); };
+  assert.equal((await gatt.pick('remote'))?.id, 'K'); assert.equal(asked.length, 2);
+  let lists = 0; bluetooth.requestDevice = async () => { lists++; mock.timers.tick(3000); throw failure('NotFoundError'); };
+  assert.equal(await gatt.pick('remote'), null); assert.equal(lists, 1);
+  bluetooth.requestDevice = open; await gatt.pick('remote', true); assert.ok((asked.at(-1) as { acceptAllDevices?: boolean }).acceptAllDevices);
+});
 timed('Suche: Abbrechen ist kein Fehler, sofortiges Ablehnen schon, auch ohne Fehlertext', async () => {
   const { gatt, bluetooth, log } = setup();
   bluetooth.requestDevice = async () => { mock.timers.tick(3000); throw undefined; };
@@ -91,4 +100,39 @@ timed('Abbrechen, während der Browser noch verbindet: Die späte Verbindung wir
   await belt.choose(await gatt.pick('heartRate')); belt.connect().catch(() => {}); await settle();
   await belt.disconnect(); open(); await settle();
   assert.equal(device.connected, false); assert.equal(belt.state, 'disconnected');
+});
+
+/** Klicker, der `life` ms nach der Begrüßung auflegt. */
+function clicker(life: () => number) {
+  const device = new FakeDevice({ [CLICK.service]: [] }), service = device.services.get(CLICK.service)! as unknown as Map<string, FakeCharacteristic>;
+  for (const c of [CLICK.keys, CLICK.command, CLICK.reply]) service.set(c, new FakeCharacteristic());
+  service.get(CLICK.command)!.onWrite = () => { setTimeout(() => device.drop(), life()); };
+  return device;
+}
+timed('Klicker, der sofort wieder auflegt: Nach drei Versuchen ist Schluss, von Hand geht es weiter', async () => {
+  let life = 300; const { gatt, device, log } = setup(clicker(() => life)), remote = new ZwiftClick(gatt, (t) => log.push(t));
+  await remote.choose(await gatt.pick('remote')); await remote.connect(); await pass(60_000);
+  assert.equal(device.connects, 3); assert.equal(remote.state, 'disconnected'); assert.equal(remote.problem, UNSTEADY); assert.match(log.at(-1)!, /keine weiteren Versuche/);
+  life = 60_000; await remote.connect(); await pass(5 * 61_000); assert.equal(remote.state, 'connected', 'Einschlafen nach einer Minute zählt nicht'); assert.ok(device.connects >= 7);
+});
+timed('Klicker, der schon beim Einrichten auflegt: auch dann ist nach drei Versuchen Schluss, ein schlafender darf warten', async () => {
+  const { gatt, device } = setup(clicker(() => 0)), remote = new ZwiftClick(gatt, () => {}), service = device.services.get(CLICK.service)! as unknown as Map<string, FakeCharacteristic>;
+  service.get(CLICK.keys)!.startNotifications = async () => { device.drop(); await new Promise(() => {}); };
+  await remote.choose(await gatt.pick('remote')); remote.connect().catch(() => {}); await pass(60_000);
+  assert.equal(device.connects, 3); assert.equal(remote.problem, UNSTEADY);
+  device.reachable = false; device.connects = 0; remote.connect().catch(() => {}); await pass(20_000);
+  assert.equal(remote.state, 'connecting'); assert.ok(device.connects > 5);
+});
+timed('Klicker in Bluefy: Fehlt die Angabe zum Schreiben, folgt nach dem Fehler der Weg ohne Bestätigung', async () => {
+  const { gatt, device, log } = setup(clicker(() => 60_000)), remote = new ZwiftClick(gatt, (t) => log.push(t));
+  const command = (device.services.get(CLICK.service)! as unknown as Map<string, FakeCharacteristic>).get(CLICK.command)! as FakeCharacteristic & { properties?: object; writeValueWithoutResponse?: (v: Uint8Array) => Promise<void> }, sent: string[] = [];
+  command.writeValueWithResponse = async () => { sent.push('mit'); throw 2; };
+  await remote.choose(await gatt.pick('remote')); remote.connect().catch(() => {}); await pass(20_000);
+  assert.equal(device.connects, 3); assert.equal(remote.problem, NOT_READY); assert.ok(log.some((l) => l.includes('Senden klappt nicht (2, ?)')), log.join());
+  sent.length = 0; command.writeValueWithoutResponse = async () => { sent.push('ohne'); };
+  await remote.connect(); assert.equal(remote.state, 'connected'); assert.deepEqual(sent, ['mit', 'ohne']);
+  for (const [properties, way] of [[{ write: true, writeWithoutResponse: true }, 'mit'], [{ writeWithoutResponse: true }, 'ohne'], [{ write: false }, 'ohne']] as const) {
+    await remote.disconnect(); sent.length = 0; command.properties = properties; command.writeValueWithResponse = async () => { sent.push('mit'); };
+    await remote.connect(); assert.deepEqual(sent, [way]);
+  }
 });

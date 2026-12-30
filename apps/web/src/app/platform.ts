@@ -10,6 +10,7 @@ import { MemoryStore, NativeStore, type FileStore } from '../speicher/store.ts';
 import { browserDevice, WebStore } from '../speicher/web.ts';
 import { rideName } from './context.ts';
 import { label, rememberLanguage, type LanguageChoice } from './i18n.ts';
+import { shareFile } from './share.ts';
 import { ScreenLock, type WakeLockSource } from './awake.ts';
 
 interface MessageHandler { postMessage(message: unknown): Promise<unknown> }
@@ -46,6 +47,8 @@ export const intervals = demo ? null : new Intervals(store, bridge ? (path, key,
 export const uploads = intervals && new Uploads(store, intervals, (id) => new RideArchive(store).read(id), rideName);
 /** Für Texte wie „auf diesem iPad“. */
 const browser = typeof navigator === 'undefined' ? 'Browser' : browserDevice(navigator.userAgent, navigator.maxTouchPoints);
+/** iPad und iPhone. Bluetooth kann dort nur ein eigener Browser wie Bluefy, Dateien gehen über das Teilen-Menü. */
+export const onAppleTouch = !inMacApp && (browser === 'iPad' || browser === 'iPhone');
 export const thisDevice = label(inMacApp ? 'Mac' : browser === 'Browser' ? 'Gerät' : browser);
 
 /** Lädt die Seite neu, dann gilt die Sprache überall, am Mac auch in Menü und Fenstern. */
@@ -58,14 +61,16 @@ export const screenLock = bridge || typeof document === 'undefined' ? null : new
 if (screenLock) document.addEventListener('visibilitychange', () => void screenLock.refresh());
 /** Hält den Bildschirm wach und verhindert, dass macOS die App im Hintergrund bremst. */
 export function keepAwake(on: boolean) { if (screenLock) screenLock.set(on); else bridge?.call('awake', { on }).catch(() => {}); }
-/** Sichert eine Datei: am Mac über das Sichern-Fenster, im Browser als Download. `false`, wenn es abgebrochen wurde. */
-export async function saveFile(name: string, bytes: Uint8Array) {
-  if (!bridge) {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' })); link.download = name; link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-    return true;
-  }
-  return (await bridge.call('export', { name, data: base64(bytes) })) === true;
+/** Wie die Datei hinausging. `started`: Der Browser lädt sie herunter, ob es klappt, erfährt die App nicht. */
+export type Saved = 'saved' | 'shared' | 'started';
+/** Sichert eine Datei: am Mac über das Sichern-Fenster, auf iPad und iPhone über das Teilen-Menü, sonst als Download. `null`, wenn es abgebrochen wurde. */
+export async function saveFile(name: string, bytes: Uint8Array): Promise<Saved | null> {
+  if (bridge) return (await bridge.call('export', { name, data: base64(bytes) })) === true ? 'saved' : null;
+  const shared = onAppleTouch ? await shareFile(navigator, name, bytes) : null;
+  if (shared !== null) return shared ? 'shared' : null;
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' })); link.download = name; link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  return 'started';
 }
 export async function copyText(text: string) { if (bridge) await bridge.call('copy', { text }); else await navigator.clipboard.writeText(text); }

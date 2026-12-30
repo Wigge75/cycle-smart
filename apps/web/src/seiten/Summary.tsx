@@ -1,7 +1,7 @@
 import { errorText, locale, t, tr } from '../app/i18n.ts';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { fitFile, fitName, powerZone, pulseZone, workoutSeconds } from '@cycling/core';
-import { copyText, demo, intervals, saveFile, uploads } from '../app/platform.ts';
+import { copyText, demo, intervals, onAppleTouch, saveFile, uploads, type Saved as Way } from '../app/platform.ts';
 import { rideName, useApp, useNarrow, type FinishedRide } from '../app/context.ts';
 import { clockText, dateText, km, kmh, timeText } from '../app/format.ts';
 import { pulseStarts } from '../app/profiles.ts';
@@ -11,6 +11,7 @@ import { Page } from '../bausteine/Page.tsx';
 import { RideChart } from '../bausteine/WorkoutChart.tsx';
 import { log } from '../speicher/protocol.ts';
 import { plannedEvent } from '../speicher/uploads.ts';
+import { SHARE_HINT } from './DataSection.tsx';
 import { Fault } from './ProfilePage.tsx';
 
 /** Protokoll der Fahrt als Text zum Verschicken. */
@@ -25,7 +26,8 @@ function protocolText({ journal: { head, log, endedAt }, summary: s }: FinishedR
   ].join('\n');
 }
 
-const ImportSteps = () => <><p>{t('So geht es bei Garmin Connect:')}</p><ol><li>{t('Öffne connect.garmin.com im Browser.')}</li><li>{t('Klick oben rechts auf die Wolke, dann auf „Daten importieren“.')}</li><li>{t('Wähl die FIT-Datei aus deinen Downloads.')}</li></ol><p>{t('Bei Strava: Öffne strava.com/upload/select im Browser und wähl dort die FIT-Datei.')}</p></>;
+const FILE_NOTE: Record<Way, string> = { saved: t('FIT-Datei gesichert'), shared: t('FIT-Datei weitergegeben'), started: t('Download gestartet') };
+const ImportSteps = () => <><p>{t('So geht es bei Garmin Connect:')}</p><ol><li>{t('Öffne connect.garmin.com im Browser.')}</li><li>{t('Klick oben rechts auf die Wolke, dann auf „Daten importieren“.')}</li><li>{onAppleTouch ? t('Wähl die gesicherte FIT-Datei aus.') : t('Wähl die FIT-Datei aus deinen Downloads.')}</li></ol><p>{t('Bei Strava: Öffne strava.com/upload/select im Browser und wähl dort die FIT-Datei.')}</p></>;
 
 /** Hochladen auf Knopfdruck, auch für ältere Fahrten. Es zählt das Konto der Person, die gefahren ist. */
 function UploadSection({ ride: { journal } }: { ride: FinishedRide }) {
@@ -52,7 +54,7 @@ function Saved({ ride }: { ride: FinishedRide }) {
   const copy = () => { copyText(protocolText(ride)).then(() => setNote(t('Kopiert')), () => setNote(t('Kopieren hat nicht geklappt'))); };
   const exportFit = async () => {
     setFile({ text: '' });
-    try { if (await saveFile(fitName(ride.journal, ride.name), fitFile(ride.journal))) setFile({ text: t('FIT-Datei gesichert') }); }
+    try { const way = await saveFile(fitName(ride.journal, ride.name), fitFile(ride.journal)); if (way) setFile({ text: FILE_NOTE[way] }); }
     catch (e) { setFile({ text: t('Die FIT-Datei ließ sich nicht sichern: {why}', { why: errorText(e) }), failed: true }); }
   };
   return (
@@ -60,6 +62,7 @@ function Saved({ ride }: { ride: FinishedRide }) {
       <section className="datei"><h2>{t('Als FIT-Datei')}</h2>
         <div className="reihe"><button className="knopf haupt" type="button" onClick={() => void exportFit()}><Icon name="laden" stroke={2.4} />{t('FIT-Datei sichern')}</button></div>
         <p role={file.failed ? 'alert' : 'status'} className={file.text ? undefined : 'soft'}>{file.text ? <strong style={{ fontWeight: 600 }}>{file.text}</strong> : t('Gespeichert ist die Fahrt schon. Die Datei ist für Garmin Connect, Strava und andere Plattformen.')}</p>
+        {onAppleTouch && <p className="soft">{SHARE_HINT}</p>}
         <ImportSteps /></section>
       <div style={{ display: 'grid', gap: 28 }}><UploadSection key={ride.journal.head.id} ride={ride} /><section className="icu"><h2>{t('Protokoll')}</h2><p>{t('Verbindungen, Abbrüche und Fehler dieser Fahrt.')}</p>
         <div className="reihe"><button className="knopf" type="button" onClick={copy}>{t('Protokoll kopieren')}</button><span role="status" className="soft">{note}</span></div></section></div>
