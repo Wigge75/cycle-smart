@@ -7,7 +7,7 @@ Eine kostenlose, quelloffene App für alle mit einem Smart-Trainer, nicht nur f�
 - Kein Konto, kein Abo, kein eigener Server. Externe Dienste sind freiwillig.
 - Fahren, Speichern und Export funktionieren ohne Internet.
 - Nichts auf persönliche Geräte, Konten oder Gewohnheiten zuschneiden.
-- Voreinstellungen sind vorsichtig: Daten verlassen den Mac nur nach Zustimmung.
+- Voreinstellungen sind vorsichtig: Daten verlassen das Gerät nur nach Zustimmung.
 - Einrichtung und Fehler so erklären, dass es ohne Vorwissen klappt.
 - Alle Texte auf Deutsch und Englisch.
 - Nur als getestet nennen, was an echten Geräten geprüft ist.
@@ -23,3 +23,4 @@ Eine kostenlose, quelloffene App für alle mit einem Smart-Trainer, nicht nur f�
 ## Release
 - Für ein neues Release die Version in der `package.json` erhöhen und [docs/release-notizen.md](docs/release-notizen.md) anpassen, Englisch und Deutsch, mit der Version in der ersten Zeile.
 - Nach dem Merge auf `main` baut GitHub das DMG und legt einen Release-Entwurf an. Veröffentlicht wird von Hand. Ohne neue Version ändert sich kein Release.
+- Mit dem Veröffentlichen geht auch die iPad-Version online ([ipad.yml](.github/workflows/ipad.yml)). Name der Datenbank und Adresse müssen bleiben, sonst sind die Fahrten der Nutzer weg.

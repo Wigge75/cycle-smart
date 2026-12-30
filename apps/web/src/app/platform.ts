@@ -1,4 +1,4 @@
-// Worauf die App läuft: in der Mac-App, im Browser mit echten Geräten (Adresse endet auf /app/, noch nicht veröffentlicht) oder als Prototyp. Der Demo-Modus ist eine eigene Ansicht
+// Worauf die App läuft: in der Mac-App, im Browser mit echten Geräten (Adresse endet auf /app/) oder als Prototyp. Der Demo-Modus ist eine eigene Ansicht
 // (`?demo`): Er lädt die Seite neu, kennt nur den Simulator und speichert nichts auf der Festplatte.
 import type { NativeBridge, NativeEvent } from '@cycling/bluetooth';
 import { RideArchive } from '../speicher/archive.ts';
@@ -47,6 +47,8 @@ const base64 = (bytes: Uint8Array) => { let binary = ''; for (const b of bytes) 
 const extra = demo ? null : zusatz.start?.({ store, workouts: ownWorkouts, bridge }) ?? null;
 /** Abgleich mit anderen Geräten. In Cycle Smart gibt es keinen (anschluss.ts). */
 export const sync = extra?.sync ?? null;
+/** Die Daten liegen nur im Speicher des Browsers, und den kann er löschen. Dann rät die App zum Export. */
+export const onlyInBrowser = inBrowserApp && !demo && !sync;
 /** Kalender von intervals.icu, nur mit echten Daten. Am Mac kennt nur der Swift-Teil die Adresse. */
 const direct = demo || extra?.calendar ? null : new Intervals(store, bridge ? (path, key, file) => bridge.call('intervals', { path, key, ...(file && { data: base64(file) }) }) as ReturnType<IntervalsCall> : webIntervals);
 export const intervals: Calendar | null = extra?.calendar ?? direct;

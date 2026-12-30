@@ -2,9 +2,11 @@
 
 [Deutsch](README.de.md)
 
-Free Mac app for indoor cycling with a smart trainer. It controls the resistance to follow a workout (ERG mode), saves every ride on your own Mac and creates FIT files to upload to training platforms. No account, no subscription, no server.
+Free app for indoor cycling with a smart trainer, for the Mac and as a beta for the iPad. It controls the resistance to follow a workout (ERG mode), saves every ride on your own device and creates FIT files to upload to training platforms. No account, no subscription, no server.
 
 **[Download for Mac](https://github.com/Wigge75/cycle-smart/releases/latest)** (Apple silicon, macOS 14 or later), see [Installing](#installing).
+
+**[Open on the iPad](https://wigge75.github.io/cycle-smart/app/)** (beta, in the Bluefy app), see [On the iPad](#on-the-ipad-beta).
 
 **Status:** usable, but young. This is a hobby project without support.
 
@@ -56,6 +58,21 @@ You need a Mac with an Apple chip (M1 or later) and macOS 14 or later.
 
 macOS warns you because Apple only checks apps from developers with a paid account, and this project does not have one. For an update, quit the app and replace it with the new version. Your data is kept, but you may have to allow the app again.
 
+## On the iPad (beta)
+
+The iPad version runs as a web page. Safari and Chrome on the iPad do not support Bluetooth, so you need the free browser [Bluefy](https://apps.apple.com/app/id1492822055), which is not part of this project.
+
+1. Install Bluefy and allow Bluetooth when it asks.
+2. Open `https://wigge75.github.io/cycle-smart/app/` in Bluefy and create a profile.
+3. Close other apps such as Zwift or Wahoo. Pedal briefly to wake up the trainer, tap “Connect” under “Devices” and choose it from the list. You have to do this once each time you open the page.
+4. Keep the page visible while riding. If you switch apps or lock the iPad, the ride pauses.
+
+**Export your data regularly.** Profiles, workouts and rides are only stored in Bluefy on this iPad. iOS can delete that storage, and there is no copy anywhere else. Under “Profile”, “Export data” saves everything in one file, for example to iCloud Drive. The Mac app can import it too.
+
+**Good to know:** you need internet to open the page. Voice control is only available on the Mac. The key for intervals.icu is stored unencrypted in the browser, where other pages under `wigge75.github.io` could technically read it. GitHub hosts the page and sees your IP address, as with any website.
+
+**Tested so far:** on an iPad with Bluefy, a Wahoo KICKR CORE 2, a chest strap and a Zwift Click v2, only in short rides. A long ride is still to come.
+
 ## Build it yourself
 
 You also need Xcode and Node.js 24 or later. Install the dependencies once:
@@ -74,7 +91,7 @@ npm run mac-app-installieren
 
 - **Keys while riding:** space to pause and resume. Arrow up and down change by 1 % or 5 W, with shift by 5 % or 20 W.
 - **Speed and distance** are calculated from power: flat road, your weight plus a 10 kg bike.
-- **Your data** stays on your Mac in `~/Library/Application Support/Cycle Smart`, see [file format](docs/speicherformat.md) (German). The app only goes online if you connect intervals.icu, and then only there. It uploads rides only if you press the button or turn on automatic upload. The key is stored unencrypted in `schluessel.json`, readable only by your Mac user, and is not part of the export.
+- **Your data** on the Mac stays in `~/Library/Application Support/Cycle Smart`, see [file format](docs/speicherformat.md) (German). The app only goes online if you connect intervals.icu, and then only there. It uploads rides only if you press the button or turn on automatic upload. The key is stored unencrypted in `schluessel.json`, readable only by your Mac user, and is not part of the export.
 
 ## Development
 
@@ -84,6 +101,7 @@ npm run mac-app-installieren
 | `npm test` | Tests |
 | `npm run typecheck` | Type check |
 | `npm run mac-app-selbsttest` | Builds the Mac app and operates it with simulated devices |
+| `npm run ipad-seite` | Builds the iPad page into `build/seite`, GitHub publishes it with every release |
 | `npm run mac-app-dmg` | Builds the DMG for a release, version from `package.json` |
 
 | Folder | Contents |

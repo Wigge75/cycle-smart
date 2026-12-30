@@ -2,9 +2,11 @@
 
 [English](README.md)
 
-Kostenlose Mac-App für Indoor-Cycling mit einem Smart-Trainer. Sie steuert den Widerstand nach Trainingsplan (ERG-Modus), speichert jede Fahrt auf dem eigenen Mac und erzeugt FIT-Dateien für Uploads auf Trainingsplattformen. Ohne Konto, ohne Abo, ohne Server.
+Kostenlose App für Indoor-Cycling mit einem Smart-Trainer, für den Mac und als Beta für das iPad. Sie steuert den Widerstand nach Trainingsplan (ERG-Modus), speichert jede Fahrt auf dem eigenen Gerät und erzeugt FIT-Dateien für Uploads auf Trainingsplattformen. Ohne Konto, ohne Abo, ohne Server.
 
 **[Download für den Mac](https://github.com/Wigge75/cycle-smart/releases/latest)** (Apple-Chip, macOS 14 oder neuer), siehe [Installieren](#installieren).
+
+**[Auf dem iPad öffnen](https://wigge75.github.io/cycle-smart/app/)** (Beta, in der App Bluefy), siehe [Auf dem iPad](#auf-dem-ipad-beta).
 
 **Stand:** benutzbar, aber noch jung. Ein Hobbyprojekt ohne Support.
 
@@ -56,6 +58,21 @@ Nötig sind ein Mac mit Apple-Chip (M1 oder neuer) und macOS 14 oder neuer.
 
 macOS warnt, weil Apple nur Apps von Entwicklern mit bezahltem Konto prüft und dieses Projekt keines hat. Für ein Update beendest du die App und ersetzt sie durch die neue Version. Deine Daten bleiben erhalten, eventuell musst du die App noch einmal erlauben.
 
+## Auf dem iPad (Beta)
+
+Die iPad-Version läuft als Webseite. Safari und Chrome können auf dem iPad kein Bluetooth, deshalb brauchst du den kostenlosen Browser [Bluefy](https://apps.apple.com/de/app/id1492822055). Er gehört nicht zu diesem Projekt.
+
+1. Installiere Bluefy und erlaube Bluetooth, wenn es danach fragt.
+2. Öffne `https://wigge75.github.io/cycle-smart/app/` in Bluefy und leg ein Profil an.
+3. Schließ andere Apps wie Zwift oder Wahoo. Tritt kurz in die Pedale, damit der Trainer aufwacht, tipp unter „Geräte“ auf „Verbinden“ und wähl ihn in der Liste aus. Das ist nach jedem Öffnen der Seite einmal nötig.
+4. Lass die Seite beim Fahren sichtbar. Wechselst du die App oder sperrst das iPad, hält die Fahrt an.
+
+**Exportiere deine Daten regelmäßig.** Profile, Trainings und Fahrten liegen nur in Bluefy auf diesem iPad. iOS kann diesen Speicher löschen, und eine Kopie gibt es sonst nirgends. Unter „Profil“ sichert „Daten exportieren“ alles in einer Datei, etwa in iCloud Drive. Auch die Mac-App kann sie importieren.
+
+**Gut zu wissen:** Zum Öffnen der Seite brauchst du Internet. Die Sprachsteuerung gibt es nur am Mac. Der Schlüssel für intervals.icu liegt unverschlüsselt im Browser, andere Seiten unter `wigge75.github.io` könnten ihn technisch lesen. Die Seite liegt bei GitHub, das wie bei jeder Webseite deine IP-Adresse sieht.
+
+**Teststand:** auf einem iPad mit Bluefy, einem Wahoo KICKR CORE 2, einem Brustgurt und einem Zwift Click v2, nur in kurzen Fahrten. Eine lange Fahrt steht noch aus.
+
 ## Selbst bauen
 
 Zusätzlich nötig sind Xcode und Node.js ab Version 24. Einmalig die Bausteine laden:
@@ -74,7 +91,7 @@ npm run mac-app-installieren
 
 - **Tasten beim Fahren:** Leertaste für Pause und Weiter. Pfeil hoch und runter ändern um 1 % oder 5 W, mit Umschalt um 5 % oder 20 W.
 - **Tempo und Kilometer** sind aus den Watt berechnet: ebene Strecke, dein Gewicht plus 10 kg Rad.
-- **Deine Daten** bleiben auf deinem Mac in `~/Library/Application Support/Cycle Smart`, siehe [Speicherformat](docs/speicherformat.md). Ins Internet geht die App nur, wenn du intervals.icu verbindest, und dann nur dorthin. Fahrten lädt sie nur hoch, wenn du den Knopf drückst oder den automatischen Upload einschaltest. Der Schlüssel liegt unverschlüsselt in `schluessel.json`, lesbar nur für deinen Mac-Benutzer, und ist nicht im Export.
+- **Deine Daten** bleiben am Mac in `~/Library/Application Support/Cycle Smart`, siehe [Speicherformat](docs/speicherformat.md). Ins Internet geht die App nur, wenn du intervals.icu verbindest, und dann nur dorthin. Fahrten lädt sie nur hoch, wenn du den Knopf drückst oder den automatischen Upload einschaltest. Der Schlüssel liegt unverschlüsselt in `schluessel.json`, lesbar nur für deinen Mac-Benutzer, und ist nicht im Export.
 
 ## Entwickeln
 
@@ -84,6 +101,7 @@ npm run mac-app-installieren
 | `npm test` | Tests |
 | `npm run typecheck` | Typprüfung |
 | `npm run mac-app-selbsttest` | Baut die Mac-App und bedient sie mit simulierten Geräten |
+| `npm run ipad-seite` | Baut die iPad-Seite nach `build/seite`, GitHub veröffentlicht sie mit jedem Release |
 | `npm run mac-app-dmg` | Baut das DMG für einen Release, Version aus der `package.json` |
 
 | Ordner | Inhalt |
