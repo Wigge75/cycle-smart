@@ -23,7 +23,7 @@ final class FakeRadio: Backend {
         power += (goal - power) * 0.4
         let w = Int(power.rounded()), speed = Int(power > 5 ? 1800 + power * 8 : 0), cadence = pedalling ? 176 : 0
         push("KICKR", "1826", "2ad2", [0x44, 0, UInt8(speed & 255), UInt8(speed >> 8), UInt8(cadence), 0, UInt8(w & 255), UInt8(w >> 8)])
-        push("GURT", "180d", "2a37", [0, UInt8(min(180, 100 + w / 5))])
+        push("GURT", "180d", "2a37", [0x16, UInt8(min(180, 100 + w / 5)), 0, 2])
     }
     private func write(_ b: [UInt8]) {
         note(b.map { String(format: "%02x", $0) }.joined(separator: " "))

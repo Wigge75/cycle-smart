@@ -1,10 +1,10 @@
 // Echter Trainer, echter Pulsgurt und echter Klicker hinter der gemeinsamen Schnittstelle.
 import { CLICK, GREETING, parseBattery, parseKeys, RESTART } from './click.ts';
 import { Emitter } from './emitter.ts';
-import { CHARACTERISTIC as C, COMMAND, CONTROL_LOST, parseBikeData, parseHeartRate, parsePowerRange, parseReply, RESULT, RESULT_TEXT, SERVICE as S } from './ftms.ts';
+import { CHARACTERISTIC as C, COMMAND, CONTROL_LOST, parseBeltDetails, parseBikeData, parseHeartRate, parsePowerRange, parseReply, RESULT, RESULT_TEXT, SERVICE as S } from './ftms.ts';
 import type { Gatt, GattConnection, KnownDevice } from './gatt.ts';
 import { Link, OccupiedError, UnusableError } from './link.ts';
-import type { HeartRateData, HeartRateMonitor, Remote, Trainer, TrainerData } from './types.ts';
+import type { BeltData, HeartRateData, HeartRateMonitor, Remote, Trainer, TrainerData } from './types.ts';
 
 const REPLY_MS = 4000;
 
@@ -166,14 +166,17 @@ export class FtmsTrainer extends RealDevice implements Trainer {
 
 export class BleHeartRateMonitor extends RealDevice implements HeartRateMonitor {
   private readonly data = new Emitter<HeartRateData>();
+  private readonly raw = new Emitter<BeltData>();
   constructor(gatt: Gatt, log: (text: string) => void) { super('Brustgurt', gatt, log); }
   onData(listener: (data: HeartRateData) => void) { return this.data.on(listener); }
+  onRaw(listener: (data: BeltData) => void) { return this.raw.on(listener); }
   protected async setup(c: GattConnection) {
     try {
       await c.subscribe(S.heartRate, C.heartRate, (v) => {
         this.link.received();
-        const bpm = parseHeartRate(v);
-        if (bpm > 0) this.data.emit({ at: Date.now(), bpm });
+        const at = Date.now(), bpm = parseHeartRate(v);
+        if (bpm > 0) this.data.emit({ at, bpm });
+        this.raw.emit({ at, bpm, ...parseBeltDetails(v) });
       });
     } catch (e) { throw /fehlt/.test(String(e)) ? new UnusableError('sendet keinen Puls über Bluetooth') : e; }
   }

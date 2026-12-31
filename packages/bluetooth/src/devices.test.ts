@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 import { BleHeartRateMonitor, FtmsTrainer } from './devices.ts';
-import { parseBikeData, parseHeartRate, parsePowerRange, parseReply } from './ftms.ts';
+import { parseBeltDetails, parseBikeData, parseHeartRate, parsePowerRange, parseReply } from './ftms.ts';
 import type { Gatt, GattConnection, GattId } from './gatt.ts';
 import { SILENCE_MS } from './link.ts';
 import { NativeGatt, type NativeEvent } from './native.ts';
-import type { TrainerData } from './types.ts';
+import type { BeltData, TrainerData } from './types.ts';
 
 const dv = (...a: number[]) => new DataView(new Uint8Array(a).buffer);
 
@@ -18,6 +18,13 @@ test('Puls, Wattbereich und Antwort', () => {
   assert.equal(parseHeartRate(dv(0, 151)), 151); assert.equal(parseHeartRate(dv(1, 44, 1)), 300);
   assert.deepEqual(parsePowerRange(dv(0, 0, 0xd0, 7, 1, 0)), [0, 2000]);
   assert.deepEqual(parseReply(dv(0x80, 5, 1)), { command: 5, result: 1 }); assert.equal(parseReply(dv(0x81, 5, 1)), null);
+});
+
+test('Gurt: Hautkontakt und Abstände der Herzschläge', () => {
+  assert.deepEqual(parseBeltDetails(dv(0, 151)), { contact: null, rr: [] });
+  assert.deepEqual(parseBeltDetails(dv(0x16, 60, 0, 4, 0, 2)), { contact: true, rr: [1000, 500] });
+  assert.deepEqual(parseBeltDetails(dv(0x1d, 60, 0, 9, 9, 0, 4)), { contact: false, rr: [1000] }, 'Puls mit zwei Bytes, Energie dazwischen');
+  assert.deepEqual(parseBeltDetails(dv(0x10, 60, 0, 4, 7)), { contact: null, rr: [1000] }, 'abgeschnitten');
 });
 
 /** KICKR im Speicher: verhält sich wie das echte Gerät, Störungen lassen sich einschalten. */
@@ -144,9 +151,10 @@ real('Brustgurt über die Mac-Brücke: suchen, Puls lesen, 0 gilt nicht', async 
   const search = await gatt.scan('heartRate', (d) => found.push(d.name));
   emit({ type: 'found', id: 'K', name: 'KICKR CORE', signal: -40, services: ['1826'] }); emit({ type: 'found', id: 'H', name: 'HRM-Dual', signal: -50, services: ['180d'] });
   search.stop(); assert.deepEqual(found, ['HRM-Dual']);
-  const belt = new BleHeartRateMonitor(gatt, () => {}); await belt.choose({ id: 'H', name: 'HRM-Dual' }); belt.onData((d) => bpm.push(d.bpm)); await belt.connect();
+  const belt = new BleHeartRateMonitor(gatt, () => {}); await belt.choose({ id: 'H', name: 'HRM-Dual' }); const raw: BeltData[] = []; belt.onData((d) => bpm.push(d.bpm)); belt.onRaw((d) => raw.push(d)); await belt.connect();
   const value = (b: number[]) => emit({ type: 'value', id: 'H', service: '180d', characteristic: '2a37', value: btoa(String.fromCharCode(...b)) });
-  value([0, 0]); value([0, 141]); assert.deepEqual(bpm, [141]);
+  value([4, 0]); value([0x16, 141, 0, 2]); assert.deepEqual(bpm, [141]);
+  assert.deepEqual(raw.map(({ at, ...d }) => d), [{ bpm: 0, contact: false, rr: [] }, { bpm: 141, contact: true, rr: [500] }]);
   emit({ type: 'lost', id: 'H' }); assert.equal(belt.state, 'reconnecting'); assert.deepEqual(calls.slice(0, 4), ['scan', 'stopScan', 'connect', 'subscribe']);
   await belt.disconnect();
 });

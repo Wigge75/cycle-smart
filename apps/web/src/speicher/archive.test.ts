@@ -32,6 +32,14 @@ test('Jede Sekunde steht auf dem Gerät, vor dem ersten Tritt entsteht keine Dat
   assert.equal(c.recorder!.savedSeconds, c.ride.points.length); assert.ok(c.ride.points.length >= 8);
   assert.match(t.text(), /KICKR: verbunden/);
 });
+test('Meldungen des Gurts laufen mit, auch in der Pause, ohne zusätzliches Schreiben während der Fahrt', async () => {
+  const t = setup(), c = t.start(), append = t.store.append.bind(t.store); let writes = 0;
+  t.store.append = (n, x) => { writes++; return append(n, x); };
+  await t.drive(c, 2); writes = 0; await t.drive(c, 20); assert.ok(writes <= 21, `${writes} Schreibvorgänge in 20 s`);
+  const belt = async () => (await t.archive.read('f1'))!.belt, before = (await belt()).length, points = c.ride.points.length; assert.ok(before >= 19);
+  c.togglePause(); await t.drive(c, 10); assert.ok((await belt()).length >= before + 10); assert.equal(c.ride.points.length, points);
+  assert.equal((await belt()).at(-1)!.contact, true); assert.equal((await belt()).at(-1)!.rr.length, 1);
+});
 test('Absturz und Fortsetzen: nichts fehlt, eine Fahrt, danach in der Liste', async () => {
   const t = setup(), c = t.start(); await t.drive(c, 40); c.adjust(1, true); await t.drive(c, 5); const n = c.ride.points.length;
   t.store.files.set('fahrten/f1.jsonl', `${t.text()}{"type":"point","t":${n + 1},"at":1`); // mitten im Schreiben abgebrochen

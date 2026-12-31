@@ -34,6 +34,7 @@ export class RideController {
     this.stop = [
       this.trainer.onData((d) => { ride.measure(d); this.sendTarget(); recorder?.update(ride); }),
       this.heartRate.onData((d) => ride.measureHeartRate(d.at, d.bpm)),
+      this.heartRate.onRaw((d) => recorder?.belt(d)),
       this.trainer.onState(() => {
         this.sent = undefined; this.retryAt = 0;
         if (this.connected) ride.connectionBack(now()); else ride.connectionLost(now());

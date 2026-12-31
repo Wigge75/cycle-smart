@@ -63,6 +63,7 @@ try {
   console.log(`  Auf der Festplatte nach dem harten Beenden: ${killed.points.length} s, angezeigt waren ${shown} s`);
   assert.ok(killed.points.length >= shown - 1, 'höchstens eine Sekunde fehlt'); assert.equal(killed.endedAt, null);
   assert.ok(killed.points.some((p) => p.heartRate > 100) && killed.points.every((p) => p.trainerSpeed > 0 && p.powerSpeed > 0 && p.cadence > 0), 'alle Werte sind aufgezeichnet');
+  assert.ok(killed.belt.length && killed.belt.every((b) => b.bpm > 0 && b.contact === true && b.rr[0] === 500), 'auch die Rohdaten des Gurts');
   const { remote, keys } = JSON.parse(readFileSync(join(data, 'geraete.json'), 'utf8'));
   assert.deepEqual([remote, keys], [{ id: 'KLICKER', name: 'Zwift Click SIM' }, { up: 'A', down: 'Z', awake: false }], 'Klicker und Tasten sind gemerkt');
   assert.ok(Math.max(...targets(commands())) === 220, 'die Wattgrenze gilt auch am Gerät');

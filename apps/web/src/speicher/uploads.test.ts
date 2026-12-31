@@ -9,7 +9,7 @@ const KEY = 'geheim-abc123', AT = Date.UTC(2027, 0, 15, 12);
 const journal = (id: string, workoutId: string | null): Journal => ({
   head: { version: 1, id, startedAt: AT, utcOffset: 60, app: 'test', rider: { id: 'pa', name: 'Anna', ftp: 200, maxHeartRate: 180, weight: 70, maxWatts: 400, pulseStarts: null },
     workout: workoutId === null ? null : { id: workoutId, name: "Schwelle (3'×8) ü", steps: [{ seconds: 3, from: 0.5, to: 0.5 }] } as unknown as Journal['head']['workout'], trainer: 'KICKR', heartRateMonitor: null },
-  points: [1, 2, 3].map((t) => ({ t, at: AT + t * 1000, power: 100, cadence: 80, heartRate: null, target: 100, powerSpeed: 7, trainerSpeed: null })), state: null, log: [], endedAt: AT + 4000,
+  points: [1, 2, 3].map((t) => ({ t, at: AT + t * 1000, power: 100, cadence: 80, heartRate: null, target: 100, powerSpeed: 7, trainerSpeed: null })), state: null, log: [], belt: [], endedAt: AT + 4000,
 });
 async function setup() {
   const store = new MemoryStore(), sent: { path: string; file: Uint8Array }[] = [], world: { reply: (path: string) => ReturnType<IntervalsCall> } = { reply: async () => ({ status: 201, text: '{"id":"i1"}' }) };
