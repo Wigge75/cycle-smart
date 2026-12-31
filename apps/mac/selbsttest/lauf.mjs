@@ -91,6 +91,7 @@ try {
   const own = readdirSync(join(data, 'trainings')).map((f) => JSON.parse(readFileSync(join(data, 'trainings', f), 'utf8')));
   assert.deepEqual(own.map((w) => [w.title ?? w.fileName, w.tags]).sort(), [['Mein Berg', ['Berge', 'Lieblinge']], ['Selbsttest_SP5.mrc', []], ['Umbenannt_SP9.mrc', ['Tempo']]], 'Trainings stehen so auf der Festplatte');
   assert.equal(JSON.parse(readFileSync(join(data, 'profile.json'), 'utf8')).profiles[0].ftp, 205, 'die neue FTP ist gespeichert');
+  assert.deepEqual(JSON.parse(readFileSync(join(data, 'profile.json'), 'utf8')).profiles[0].favorites, readdirSync(join(data, 'trainings')).filter((f) => JSON.parse(readFileSync(join(data, 'trainings', f), 'utf8')).title === 'Mein Berg').map((f) => f.slice(0, -5)), 'der Favorit steht im Profil');
   assert.equal(statSync(join(data, 'schluessel.json')).mode & 0o777, 0o600, 'die Schlüsseldatei liest nur der Nutzer');
   for (const f of readdirSync(data, { recursive: true, withFileTypes: true })) if (f.isFile() && f.name !== 'schluessel.json') assert.ok(!readFileSync(join(f.parentPath, f.name)).includes(KEY), `kein Schlüssel in ${f.name}`);
 

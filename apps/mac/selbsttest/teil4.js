@@ -6,6 +6,12 @@ const kind = document.querySelector('select[aria-label=Typ]'); check([...kind.op
 Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(kind, 'Berge'); kind.dispatchEvent(new Event('change', { bubbles: true })); await until(() => document.querySelectorAll('.liste li').length === 1, 'Filter nach Schlagwort');
 await click('Titel und Schlagworte'); await until(() => document.getElementById('titel'), 'Bearbeiten'); type(document.getElementById('titel'), 'Mein Berg'); type(document.getElementById('schlagworte'), 'Berge, Lieblinge'); picture('20-bearbeiten');
 await click('Speichern'); await until(() => document.querySelector('.vorschau').innerText.includes('Mein Berg'), 'neuer Titel'); check(page().includes('Lieblinge'), 'Titel und Schlagworte geändert');
+// Favoriten: Stern setzen und danach filtern
+await click('Filter löschen'); const listed = () => document.querySelectorAll('.liste li').length; await until(() => listed() > 2, 'alle Trainings'); const everything = listed();
+await click('Favoriten'); await sees('Noch keine Favoriten'); check(!!button('Filter löschen'), 'ohne Favoriten steht dort, wie es geht'); await click('Filter löschen'); await until(() => listed() === everything, 'wieder alle');
+await click('Mein Berg als Favorit', document.querySelector('.liste')); await click('Lockere Runde 30 min als Favorit', document.querySelector('.liste')); await click('Favoriten'); await until(() => listed() === 2, 'nur Favoriten'); check(!page().includes('eigene löschen'), 'Favoriten lassen sich nicht auf einen Klick löschen'); await wait(200); picture('47-favoriten');
+await click('Lockere Runde 30 min als Favorit', document.querySelector('.liste')); await until(() => listed() === 1, 'Stern entfernt'); check(document.querySelector('.liste').innerText.includes('Mein Berg'), 'eigene Trainings und Beispiele als Favorit');
+document.querySelector('.liste button.t').click(); await until(() => document.querySelector('.vorschau').innerText.includes('Mein Berg'), 'Favorit geöffnet');
 await click('Training löschen'); await sees('„Mein Berg“ löschen?'); picture('21-loeschen'); await click('Abbrechen'); await until(() => !page().includes('löschen?'), 'Rückfrage weg'); check(page().includes('Mein Berg'), 'Abbrechen löscht nichts');
 go('profil'); await until(() => document.getElementById('ftp'), 'Profil'); type(document.getElementById('ftp'), '205'); await click('Speichern'); await sees('Gespeichert');
 

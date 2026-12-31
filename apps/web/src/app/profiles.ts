@@ -19,10 +19,13 @@ export interface Profile {
   theme: Theme;
   /** Sprachsteuerung. Fehlt in älteren Profilen, das heißt aus. */
   voice?: boolean;
+  /** Kennungen der Trainings mit Stern, auch der Beispiele. Fehlt in älteren Profilen. Gelöschte Trainings bleiben stehen. */
+  favorites?: string[];
   /** Uhrzeit der letzten Änderung. Fehlt in älteren Profilen. */
   changedAt?: number;
 }
 
+export const toggleFavorite = (favorites: string[] = [], id: string) => (favorites.includes(id) ? favorites.filter((x) => x !== id) : [...favorites, id]);
 export const pulseStarts = (p: Pick<Profile, 'pulseStarts' | 'maxHeartRate'>) => p.pulseStarts ?? zoneStarts(p.maxHeartRate, PULSE_ZONE_LIMITS);
 
 const EXAMPLES: Profile[] = [

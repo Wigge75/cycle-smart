@@ -12,13 +12,14 @@ const PATHS = {
   suche: 'M11 4.500a6.500 6.500 0 100 13 6.500 6.500 0 000-13M16 16l4.500 4.500',
   laden: 'M12 4v11M7 10.500l5 5 5-5M5 20h14',
   mikrofon: 'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3M5.500 11a6.500 6.500 0 0013 0M12 17.500V21',
+  stern: 'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z',
   pause: 'M8 5v14M16 5v14',
 } as const;
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 24, stroke = 2 }: { name: IconName; size?: number; stroke?: number }) {
+export function Icon({ name, size = 24, stroke = 2, filled = false }: { name: IconName; size?: number; stroke?: number; filled?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={PATHS[name]} />
     </svg>
   );
