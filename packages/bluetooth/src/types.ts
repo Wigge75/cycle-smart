@@ -48,9 +48,21 @@ export interface Trainer extends Device {
 }
 
 export interface HeartRateData { at: number; bpm: number }
+/** Eine Meldung des Gurts, wie sie ankam. Nur zum Aufzeichnen, damit sich falsche Pulswerte später untersuchen lassen. */
+export interface BeltData {
+  at: number;
+  /** 0, wenn der Gurt keinen Puls findet. */
+  bpm: number;
+  /** Hautkontakt. `null`, wenn der Gurt ihn nicht meldet. */
+  contact: boolean | null;
+  /** Abstände zwischen den Herzschlägen in ms, ältester zuerst. Leer, wenn der Gurt keine sendet. */
+  rr: number[];
+}
 
 export interface HeartRateMonitor extends Device {
   onData(listener: (data: HeartRateData) => void): Unsubscribe;
+  /** Jede Meldung, auch ohne gültigen Puls. */
+  onRaw(listener: (data: BeltData) => void): Unsubscribe;
 }
 
 /** Fernbedienung am Lenker. Sie schläft bei Nichtgebrauch ein, der Zustand ist dann `reconnecting`. */

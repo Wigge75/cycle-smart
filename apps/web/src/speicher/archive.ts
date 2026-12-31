@@ -1,7 +1,7 @@
 // Fahrten auf dem Gerät: eine Datei je Fahrt, in die jede Sekunde angehängt wird, und eine Kurzfassung nach dem Ende.
 //   fahrten/<id>.jsonl  alles, was gefahren wurde (maßgeblich)
 //   fahrten/<id>.json   Kurzfassung für die Liste, fehlt bei offenen Fahrten
-import { NewerVersionError, readJournal, summarize, writeLine, type Journal, type JournalLine, type LogEntry, type Ride, type RideHead, type RideSummary } from '@cycling/core';
+import { NewerVersionError, readJournal, summarize, writeLine, type BeltEntry, type Journal, type JournalLine, type LogEntry, type Ride, type RideHead, type RideSummary } from '@cycling/core';
 import type { FileStore } from './store.ts';
 
 const FOLDER = 'fahrten';
@@ -102,6 +102,9 @@ export class RideRecorder {
     if (this.head) void this.flush(); // während eines Abbruchs kommen keine neuen Sekunden
   }
 
+  /** Meldung des Brustgurts. Sie geht mit der nächsten Sekunde auf die Festplatte, in Pausen mit dem nächsten `update`. */
+  belt(entry: BeltEntry) { if (!this.closed && this.head) this.lines.push({ type: 'belt', ...entry }); }
+
   /** Nach jeder Änderung der Fahrt aufrufen. Schreibt, sobald eine neue Sekunde fertig ist. */
   update(ride: Ride) {
     if (this.closed) return;
@@ -114,7 +117,7 @@ export class RideRecorder {
     const fresh = points.length > this.written;
     for (; this.written < points.length; this.written++) this.lines.push({ type: 'point', ...points[this.written]! });
     if (key !== this.stateKey) { this.stateKey = key; this.lines.push({ type: 'state', ...structuredClone(state) }); }
-    else if (!fresh && !this.lines.length) return;
+    else if (!fresh && (ride.running || !this.lines.length)) return;
     void this.flush();
   }
 

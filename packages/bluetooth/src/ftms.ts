@@ -27,6 +27,13 @@ export function parseBikeData(v: DataView): BikeData {
 
 /** Heart Rate Measurement (0x2A37). 0 heißt: kein Hautkontakt. */
 export const parseHeartRate = (v: DataView) => (v.getUint8(0) & 1 ? v.getUint16(1, true) : v.getUint8(1));
+/** Was der Gurt neben dem Puls noch meldet. Eine zu kurze Nachricht liefert, was da ist. */
+export function parseBeltDetails(v: DataView): { contact: boolean | null; rr: number[] } {
+  const flags = v.getUint8(0), rr: number[] = [];
+  // Nach dem Puls folgt bei Bit 3 der Energieverbrauch, bei Bit 4 die Abstände in 1/1024 s
+  if (flags & 16) for (let i = 1 + (flags & 1 ? 2 : 1) + (flags & 8 ? 2 : 0); i + 2 <= v.byteLength; i += 2) rr.push(Math.round((v.getUint16(i, true) * 1000) / 1024));
+  return { contact: flags & 4 ? (flags & 2) !== 0 : null, rr };
+}
 
 /** Supported Power Range (0x2AD8) in Watt. */
 export const parsePowerRange = (v: DataView): [min: number, max: number] => [v.getInt16(0, true), v.getInt16(2, true)];

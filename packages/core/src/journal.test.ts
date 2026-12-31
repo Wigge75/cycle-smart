@@ -10,6 +10,11 @@ test('Schreiben und Lesen ergibt dieselbe Fahrt', () => {
   const j = readJournal([writeLine({ type: 'head', ...head }), writeLine({ type: 'point', ...point(1) }), writeLine({ type: 'log', at: 5, text: 'Zeile\nmit „Umbruch“' }), writeLine({ type: 'point', ...point(2) }), writeLine({ type: 'end', at: 9 })].join(''))!;
   assert.deepEqual(j.head, head); assert.deepEqual(j.points, [point(1), point(2)]); assert.equal(j.log[0]!.text, 'Zeile\nmit „Umbruch“'); assert.equal(j.endedAt, 9);
 });
+test('Meldungen des Gurts stehen neben den Sekunden und ändern sie nicht', () => {
+  const belt = { at: 1500, bpm: 0, contact: false, rr: [612, 598] };
+  const j = readJournal(writeLine({ type: 'head', ...head }) + writeLine({ type: 'point', ...point(1) }) + writeLine({ type: 'belt', ...belt }))!;
+  assert.deepEqual(j.belt, [belt]); assert.deepEqual(j.points, [point(1)]);
+});
 test('Abgerissene Zeile, doppelte und fehlende Sekunden', () => {
   const cut = writeLine({ type: 'point', ...point(2, 111) }).slice(0, 30);
   const j = readJournal(writeLine({ type: 'head', ...head }) + writeLine({ type: 'point', ...point(1, 100) }) + `${cut}\n` + writeLine({ type: 'point', ...point(1, 150) }) + writeLine({ type: 'point', ...point(4) }) + cut)!;
@@ -20,6 +25,6 @@ test('Ohne Kopf keine Fahrt, neuere Version wird nicht angefasst', () => {
   assert.throws(() => readJournal(writeLine({ type: 'head', ...head, version: 2 })), NewerVersionError);
 });
 test('Kurzfassung: Kilometer aus den Watt, nicht vom KICKR', () => {
-  const s = summarize({ head, points: [point(1), point(2, 100)], state: null, log: [], endedAt: 9 });
+  const s = summarize({ head, points: [point(1), point(2, 100)], state: null, log: [], belt: [], endedAt: 9 });
   assert.equal(s.meters, 18); assert.equal(s.power, 150); assert.equal(s.seconds, 2); assert.equal(s.name, 'Freies Fahren');
 });

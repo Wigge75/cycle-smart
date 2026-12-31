@@ -1,7 +1,7 @@
 // Simulierter KICKR, Brustgurt und Klicker samt Fahrer. Rechnet nach Uhr in festen Schritten:
 // `advanceTo` holt beliebig lange Lücken nach und läuft deshalb auch im Zeitraffer richtig.
 import { Emitter } from './emitter.ts';
-import type { ConnectionState, HeartRateData, HeartRateMonitor, Remote, Trainer, TrainerData } from './types.ts';
+import type { BeltData, ConnectionState, HeartRateData, HeartRateMonitor, Remote, Trainer, TrainerData } from './types.ts';
 
 const STEP_MS = 500;
 const CONNECT_MS = 1500;
@@ -73,7 +73,9 @@ class SimulatedTrainer extends SimulatedDevice implements Trainer {
 
 class SimulatedHeartRateMonitor extends SimulatedDevice implements HeartRateMonitor {
   readonly data = new Emitter<HeartRateData>();
+  readonly raw = new Emitter<BeltData>();
   onData(listener: (data: HeartRateData) => void) { return this.data.on(listener); }
+  onRaw(listener: (data: BeltData) => void) { return this.raw.on(listener); }
 }
 
 class SimulatedRemote extends SimulatedDevice implements Remote {
@@ -151,6 +153,10 @@ export class Simulator {
         cadence: turning ? Math.round(this.cadence + 2 * Math.sin(t * 0.4) + 1.5 * Math.sin(t * 1.3)) : 0,
       });
     }
-    if (this.belt.state === 'connected' && at % 1000 < STEP_MS) this.belt.data.emit({ at, bpm: Math.round(this.bpm) });
+    if (this.belt.state === 'connected' && at % 1000 < STEP_MS) {
+      const bpm = Math.round(this.bpm);
+      this.belt.data.emit({ at, bpm });
+      this.belt.raw.emit({ at, bpm, contact: true, rr: [Math.round(60_000 / this.bpm)] });
+    }
   }
 }

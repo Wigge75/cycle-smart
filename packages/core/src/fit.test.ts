@@ -17,7 +17,7 @@ function journal(seconds: number, { workout = plan as Workout | null, pauses = {
     at += 1000 + (pauses[i + 1] ?? 0);
     return change({ t: i + 1, at, power: 200.4, cadence: 88.5, heartRate: 140, target: 200, powerSpeed: speedFromPower(200.4), trainerSpeed: 3 });
   });
-  return { head: { version: 1, id: 'f', startedAt: START, utcOffset: 60, app: 't', rider: { id: 'p', name: 'P', ftp: 250, maxHeartRate: 185, weight: 75, maxWatts: 400, pulseStarts: null }, workout, trainer: 'KICKR', heartRateMonitor: null }, points, state: null, log: [], endedAt: at };
+  return { head: { version: 1, id: 'f', startedAt: START, utcOffset: 60, app: 't', rider: { id: 'p', name: 'P', ftp: 250, maxHeartRate: 185, weight: 75, maxWatts: 400, pulseStarts: null }, workout, trainer: 'KICKR', heartRateMonitor: null }, points, state: null, log: [], belt: [], endedAt: at };
 }
 function decode(j: Journal) {
   const m = readFit(fitFile(j));

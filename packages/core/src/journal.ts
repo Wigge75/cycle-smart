@@ -33,12 +33,15 @@ export interface RideHead {
   heartRateMonitor: string | null;
 }
 export interface LogEntry { at: number; text: string }
+/** Eine Meldung des Brustgurts im Original, auch in Pausen. Nur zum Nachforschen, die Fahrt selbst nutzt `heartRate` in den Datenpunkten. */
+export interface BeltEntry { at: number; bpm: number; contact: boolean | null; rr: number[] }
 
 export type JournalLine =
   | ({ type: 'head' } & RideHead)
   | ({ type: 'point' } & RidePoint)
   | ({ type: 'state' } & RideState)
   | ({ type: 'log' } & LogEntry)
+  | ({ type: 'belt' } & BeltEntry)
   | { type: 'end'; at: number };
 
 export interface Journal {
@@ -46,6 +49,8 @@ export interface Journal {
   points: RidePoint[];
   state: RideState | null;
   log: LogEntry[];
+  /** Leer bei Fahrten ohne Gurt und aus älteren Versionen. */
+  belt: BeltEntry[];
   /** Uhrzeit, zu der die Fahrt beendet und gespeichert wurde. */
   endedAt: number | null;
 }
@@ -59,7 +64,7 @@ export const writeLine = (line: JournalLine) => `${JSON.stringify(line, (_, v: u
 /** Liest eine Fahrt. Unlesbare Zeilen, etwa nach einem Absturz, werden übersprungen. `null` ohne brauchbaren Kopf. */
 export function readJournal(text: string): Journal | null {
   let head: RideHead | null = null, state: RideState | null = null, endedAt: number | null = null;
-  const log: LogEntry[] = [], byTime = new Map<number, RidePoint>();
+  const log: LogEntry[] = [], belt: BeltEntry[] = [], byTime = new Map<number, RidePoint>();
   for (const raw of text.split('\n')) {
     if (!raw) continue;
     let line: JournalLine;
@@ -71,6 +76,7 @@ export function readJournal(text: string): Journal | null {
     } else if (type === 'point') byTime.set((rest as RidePoint).t, rest as RidePoint); // doppelt geschrieben: der letzte Wert gilt
     else if (type === 'state') state = rest as RideState;
     else if (type === 'log') log.push(rest as LogEntry);
+    else if (type === 'belt') belt.push(rest as BeltEntry);
     else if (type === 'end') endedAt = (rest as { at: number }).at;
   }
   if (!head) return null;
@@ -80,7 +86,7 @@ export function readJournal(text: string): Journal | null {
     while (points.length + 1 < p.t) points.push({ t: points.length + 1, at: p.at - (p.t - points.length - 1) * 1000, power: null, cadence: null, heartRate: null, target: p.target, powerSpeed: 0, trainerSpeed: null });
     points.push(p);
   }
-  return { head, points, state, log, endedAt };
+  return { head, points, state, log, belt, endedAt };
 }
 
 /** Kurzfassung für die Liste, damit nicht jede Fahrt ganz gelesen werden muss. Lässt sich jederzeit neu erzeugen. */

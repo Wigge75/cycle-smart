@@ -23,10 +23,12 @@ Alles liegt in `~/Library/Application Support/Cycle Smart`, außerhalb der App. 
 | `point` | jede gefahrene Sekunde | `t` (Sekunde ohne Pausen), `at` (Uhrzeit in ms), `power`, `cadence`, `heartRate`, `target`, `powerSpeed` und `trainerSpeed` (beide m/s) |
 | `state` | bei geänderter Intensität oder Zielwatt | was zum Fortsetzen nötig ist, samt Abschnitten |
 | `log` | bei Ereignissen | Verbindungen, Abbrüche, Fehler, Pausen |
+| `belt` | jede Meldung des Brustgurts, auch in Pausen | `at`, `bpm` (0 heißt: kein Puls gefunden), `contact` (Hautkontakt, `null` wenn der Gurt ihn nicht meldet), `rr` (Abstände der Herzschläge in ms) |
 | `end` | beim Beenden | Uhrzeit. Ohne diese Zeile ist die Fahrt offen und wird beim nächsten Start angeboten |
 
 - Beim Löschen einer beendeten Fahrt verschwinden erst die Kurzfassung, dann die Fahrt und ihr Eintrag in `uploads.json`.
 - Fehlende Messwerte sind `null`, nicht 0. Pausen erkennt man am Sprung in `at`.
+- `belt` dient nur der Fehlersuche bei falschem Puls. Anzeige, Zusammenfassung und FIT-Datei nutzen `heartRate` aus `point`. Fahrten aus älteren Versionen haben diese Zeilen nicht, ältere Versionen überspringen sie.
 - Jede Zeile ist auf der Festplatte, bevor die nächste kommt. Ein Absturz kostet höchstens die letzte Sekunde.
 - Eine abgerissene Zeile wird übersprungen. Doppelte Sekunden sind unschädlich, die letzte gilt.
 - Dateien mit höherer Version fasst die App nicht an.
