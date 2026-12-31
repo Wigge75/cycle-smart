@@ -4,7 +4,7 @@ const choose = (bytes) => { const files = new DataTransfer(), input = document.q
 const bytes = Uint8Array.from(atob(PACK), (c) => c.charCodeAt(0));
 choose(bytes.slice(0, 500)); await sees('Die Datei ist beschädigt'); check(true, 'abgeschnittene Datei wird erklärt');
 choose(bytes); await sees('Wer fährt heute?'); document.querySelector('.person').click(); await sees('Hallo Test'); check(document.querySelectorAll('.letzte li').length === 2, 'beide Fahrten sind da');
-go('bibliothek'); await sees('Mein Berg'); check(page().includes('Umbenannt'), 'Trainings mit Titeln sind da');
+go('bibliothek'); await sees('Mein Berg'); check(page().includes('Umbenannt'), 'Trainings mit Titeln sind da'); check(document.querySelectorAll('.liste .stern[aria-pressed=true]').length === 1, 'der Favorit ist mit umgezogen');
 go('profil'); await until(() => document.getElementById('ftp')?.value === '205', 'Profil mit FTP'); check(page().includes('Kalender verbinden'), 'der Schlüssel kommt nicht mit');
 choose(bytes); await sees('Nichts Neues in der Datei.'); check(true, 'zweimal importieren schadet nicht');
 go('start'); await sees('Letzte Fahrten'); check(document.documentElement.scrollHeight <= innerHeight, 'die Startseite passt ohne Scrollen auf den Bildschirm'); await wait(300);

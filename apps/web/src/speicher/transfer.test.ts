@@ -33,6 +33,12 @@ test('Export und Import: auf einem leeren Gerät ist alles wieder da, ohne Schl�
   assert.deepEqual(await importAll(store, bytes), { profiles: 0, rides: 0, workouts: 0, known: 4, failed: 0 }, 'zweimal schadet nicht');
   assert.equal(exportName(new Date(2027, 0, 5)), 'Cycle Smart 2027-01-05.json.gz');
 });
+test('Favoriten ziehen mit um, ungültige lehnt der Import ab', async () => {
+  const store = new MemoryStore(), favorites = ['locker-30', 'eigen-0123456789abcdef'];
+  await store.write('profile.json', JSON.stringify({ version: 1, profiles: [{ ...person('pa'), favorites }, { ...person('pb'), favorites: 'alle' }, { ...person('pc'), favorites: [1] }, person('pd')] }));
+  const next = new MemoryStore(), result = await importAll(next, (await exportAll(store, AT)).bytes); assert.deepEqual([result.profiles, result.failed], [2, 2]);
+  assert.deepEqual((JSON.parse(next.files.get('profile.json')!) as { profiles: { id: string; favorites?: string[] }[] }).profiles.map((p) => [p.id, p.favorites]), [['pa', favorites], ['pd', undefined]]);
+});
 test('Import: Vorhandenes bleibt, ein Training gehört danach beiden Profilen', async () => {
   const { bytes } = await exportAll(await filled(), AT), store = new MemoryStore();
   await store.write('profile.json', JSON.stringify({ version: 1, profiles: [person('pa', 300), person('pb')] })); await store.write('fahrten/f1.jsonl', 'meine\n'); await new WorkoutStore(store).import([mrc('Mein.mrc', 60)], 'pb');

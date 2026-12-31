@@ -2,6 +2,7 @@ import { errorText, label, t, tr } from '../app/i18n.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { groupSteps, hardness, workoutPeak, workoutSeconds, type Step, type Workout } from '@cycling/core';
 import { importFiles, isOwn, load, sortedTags, tagsOf, useLibrary } from '../app/library.ts';
+import { toggleFavorite } from '../app/profiles.ts';
 import { typeOptions } from '../app/types.ts';
 import { ownWorkouts } from '../app/platform.ts';
 import { seiten } from '../app/zusatzSeiten.tsx';
@@ -20,10 +21,10 @@ const DURATIONS: Record<string, [string, (s: number) => boolean]> = {
 };
 /** So viele Zeilen kommen auf einmal in die Liste, der Rest beim Scrollen. Hunderte kleine Diagramme auf einmal bremsen ein altes iPad. */
 const ROWS = 60, AHEAD_PX = 1000;
-const EMPTY = { search: '', duration: '', hardness: '', type: '' };
+const EMPTY = { search: '', duration: '', hardness: '', type: '', favorites: false };
 
 export function Library() {
-  const { profile, startRide } = useApp();
+  const { profile, updateProfile, startRide } = useApp();
   const library = useLibrary(profile.id), path = usePath().split('/')[1];
   const narrow = useNarrow(), chosen = library.find((w) => w.id === path);
   const ready = useConnection(devices.trainer) === 'connected';
@@ -42,11 +43,13 @@ export function Library() {
   const sorted = useMemo(() => new Map(library.map((w) => [w, sortedTags(w)])), [library]), kinds = useMemo(() => typeOptions([...sorted.values()]), [sorted]);
   const search = useRef<HTMLInputElement>(null), heading = useRef<HTMLHeadingElement>(null), scroll = useRef(0);
 
+  const favorites = useMemo(() => new Set(profile.favorites), [profile.favorites]);
+  const star = (w: Workout) => <button className="stern" type="button" aria-pressed={favorites.has(w.id)} aria-label={t('{name} als Favorit', { name: w.name })} onClick={() => updateProfile({ favorites: toggleFavorite(profile.favorites, w.id) })}><Icon name="stern" filled={favorites.has(w.id)} /></button>;
   const hits = useMemo(() => {
     const words = filter.search.toLowerCase().replaceAll(/(\d)\s*x\s*(\d)/g, '$1 × $2').split(/\s+/).filter(Boolean);
-    return library.filter((w) => { const { types, collections } = sorted.get(w)!; return (!filter.duration || DURATIONS[filter.duration]![1](workoutSeconds(w))) && (!filter.hardness || hardness(load(w)) === filter.hardness)
+    return library.filter((w) => { const { types, collections } = sorted.get(w)!; return (!filter.favorites || favorites.has(w.id)) && (!filter.duration || DURATIONS[filter.duration]![1](workoutSeconds(w))) && (!filter.hardness || hardness(load(w)) === filter.hardness)
       && (!filter.type || types.includes(filter.type) || collections.includes(filter.type)) && words.every((x) => `${w.name} ${types.join(' ')} ${types.map((x) => label(x)).join(' ')} ${tagsOf(w).join(' ')}`.toLowerCase().includes(x)); });
-  }, [filter, library, sorted]);
+  }, [filter, library, sorted, favorites]);
   useEffect(() => { setRows(ROWS); }, [filter]);
   // Schon vor dem Ende nachladen. Gerechnet statt beobachtet, damit auch ein schneller Wisch bis ganz unten zählt
   useEffect(() => {
@@ -60,8 +63,8 @@ export function Library() {
   const [editing, setEditing] = useState<string | null>(null);
   /** Trainings, nach deren Löschen gerade gefragt wird. */
   const [removing, setRemoving] = useState<{ workouts: Workout[]; all: boolean } | null>(null);
-  // Nur mit Filter: So lässt sich ein versehentlich geladener Ordner entfernen, ohne dass immer ein Knopf für alle dasteht
-  const own = useMemo(() => (Object.values(filter).some(Boolean) ? hits.filter(isOwn) : []), [filter, hits]);
+  // Nur mit Filter: So lässt sich ein versehentlich geladener Ordner entfernen, ohne dass immer ein Knopf für alle dasteht. Favoriten allein zählen nicht, die will niemand auf einmal löschen
+  const own = useMemo(() => (Object.values({ ...filter, favorites: false }).some(Boolean) ? hits.filter(isOwn) : []), [filter, hits]);
   useEffect(() => { setRemoving(null); }, [filter, shown?.id]);
   const removed = () => { setRemoving(null); setResult(null); if (chosen) navigate('bibliothek', true); };
   const question = (all: boolean) => removing?.all === all && <RemoveWorkouts workouts={removing.workouts} profileId={profile.id} onDone={removed} onCancel={() => setRemoving(null)} />;
@@ -77,6 +80,7 @@ export function Library() {
       <option value="">{title}</option>{options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
     </select>
   );
+  const noFavorites = filter.favorites && !library.some((w) => favorites.has(w.id));
   const peak = shown ? Math.round(workoutPeak(shown) * profile.ftp) : 0;
 
   return (
@@ -88,6 +92,7 @@ export function Library() {
         {select('duration', t('Dauer'), Object.entries(DURATIONS).map(([k, v]) => [k, v[0]]))}
         {select('hardness', t('Intensität'), [['leicht', t('Leicht, bis 45 SP')], ['mittel', t('Mittel, 46 bis 70 SP')], ['hart', t('Hart, über 70 SP')]])}
         <select aria-label={t('Typ')} value={filter.type} onChange={(e) => change({ type: e.target.value })}><option value="">{t('Typ')}</option>{group(t('Typ'), kinds.types, (x) => label(x))}{group(t('Sammlung'), kinds.collections)}</select>
+        <button type="button" aria-pressed={filter.favorites} onClick={() => change({ favorites: !filter.favorites })}><Icon name="stern" size={20} filled={filter.favorites} />{t('Favoriten')}</button>
       </div>
       <div className="spalten">
         <div>
@@ -106,17 +111,17 @@ export function Library() {
               <li key={w.id} ref={i === rows - 1 ? more : undefined}><button type="button" className="t" aria-current={!narrow && w === shown ? true : undefined} onClick={() => open(w)}>
                 <span className="n"><b>{w.name}</b><small>{load(w)} SP, {t(hardness(load(w)))}</small></span><span className="d">{minutes(workoutSeconds(w))} min</span>
                 <PlanChart mini steps={w.steps} ftp={profile.ftp} />
-              </button></li>
+              </button>{star(w)}</li>
             ))}</ul> : (
-              <div className="leer" style={{ padding: 14 }}><h2 className="titel" style={{ fontSize: 34 }}>{t('Nichts gefunden')}</h2>
-                <p>{filter.search ? t(filter.duration || filter.hardness || filter.type ? 'Kein Training passt zu „{search}“ und deinen Filtern.' : 'Kein Training passt zu „{search}“.', { search: filter.search }) : t('Kein Training passt zu diesen Filtern.')}</p>
+              <div className="leer" style={{ padding: 14 }}><h2 className="titel" style={{ fontSize: 34 }}>{noFavorites ? t('Noch keine Favoriten') : t('Nichts gefunden')}</h2>
+                <p>{noFavorites ? t('Tippe bei einem Training auf den Stern, dann findest du es hier wieder.') : filter.search ? t(filter.duration || filter.hardness || filter.type || filter.favorites ? 'Kein Training passt zu „{search}“ und deinen Filtern.' : 'Kein Training passt zu „{search}“.', { search: filter.search }) : t('Kein Training passt zu diesen Filtern.')}</p>
                 <button className="knopf" type="button" onClick={clear}>{t('Alle {n} Trainings zeigen', { n: library.length })}</button></div>
             )}
           </div>
         </div>
         <section className="vorschau" aria-label={t('Vorschau')}>{shown && <>
           <button className="zurueck leise" type="button" onClick={() => history.back()}><Icon name="zurueck" />{t('Alle Trainings')}</button>
-          <div><p className="soft">{(({ types, collections }) => [...types.map((x) => label(x)), ...collections].join(', ') || t('Eigenes Training'))(sorted.get(shown)!)}</p><h2 ref={heading} tabIndex={-1} style={{ outline: 'none' }}>{shown.name}</h2></div>
+          <div className="name"><div><p className="soft">{(({ types, collections }) => [...types.map((x) => label(x)), ...collections].join(', ') || t('Eigenes Training'))(sorted.get(shown)!)}</p><h2 ref={heading} tabIndex={-1} style={{ outline: 'none' }}>{shown.name}</h2></div>{star(shown)}</div>
           <div className="zahlen"><div className="gross"><b>{minutes(workoutSeconds(shown))}</b><span>min</span></div>
             <div className="werte"><div className="wert"><b>{peak}</b><span>{t('Watt höchstens')}</span></div><div className="wert"><b>{load(shown)}</b><span>SP, {t(hardness(load(shown)))}</span></div></div></div>
           <PlanChart steps={shown.steps} ftp={profile.ftp} height={120} />

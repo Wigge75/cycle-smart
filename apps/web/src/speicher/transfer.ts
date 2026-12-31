@@ -68,7 +68,8 @@ async function unpack(bytes: Uint8Array): Promise<Line[]> {
 }
 const isProfile = (p: Partial<Profile> | null): p is Profile => !!p && typeof p.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(p.id) && typeof p.name === 'string' && !!p.name.trim()
   && [p.ftp, p.maxHeartRate, p.weight, p.maxWatts].every((n) => typeof n === 'number' && n > 0 && n <= 2000)
-  && (p.pulseStarts === null || (Array.isArray(p.pulseStarts) && p.pulseStarts.length === 4 && p.pulseStarts.every((n) => typeof n === 'number')));
+  && (p.pulseStarts === null || (Array.isArray(p.pulseStarts) && p.pulseStarts.length === 4 && p.pulseStarts.every((n) => typeof n === 'number')))
+  && (p.favorites === undefined || (Array.isArray(p.favorites) && p.favorites.every((x) => typeof x === 'string')));
 
 /** Ergänzt, was hier fehlt. Vorhandene Profile, Trainings und Fahrten bleiben, wie sie sind. */
 export async function importAll(store: FileStore, bytes: Uint8Array): Promise<ImportResult> {
